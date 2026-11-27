@@ -1,0 +1,14 @@
+html[data-dream-skin="active"] [class~="group/summary-panel"][class~="bg-surface-elevated-secondary"] {
+  color: var(--ds-text) !important;
+  background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-summary-panel)) !important;
+  background-image: none !important;
+  border-color: var(--ds-line) !important;
+  box-shadow: 0 0 0 .5px var(--ds-line), 0 12px 30px rgb(var(--ds-bg-rgb) / .22) !important;
+  backdrop-filter: blur(14px) saturate(108%) !important;
+}
+html[data-dream-skin="active"] aside[class*="z-[41]"] div[class~="bg-[var(--app-shell-panel-background,var(--color-surface))]"] {
+  background: rgb(var(--ds-panel-rgb) / .72) !important;
+}
+html[data-dream-skin="active"] [role="menu"][class~="bg-surface-elevated-secondary/90"] {
+  background: rgb(var(--ds-panel-rgb) / .72) !important;
+}

@@ -1,0 +1,17 @@
+html[data-dream-skin="active"] aside.app-shell-left-panel .sidebar-navigation > .sidebar-navigation {
+  background: rgb(var(--ds-panel-rgb) / .72) !important;
+  background-image: none !important;
+}
+html[data-dream-skin="active"] [data-app-shell-tab-panel-controller="right"]:has([class~="bg-surface-canvas"])
+  [class~="bg-[var(--app-shell-panel-background,var(--color-surface))]"] {
+  background: transparent !important;
+}
+html[data-dream-skin="active"] [data-app-shell-tab-panel-controller="right"] [class~="bg-surface-canvas"] {
+  background: rgb(var(--ds-panel-rgb) / .66) !important;
+}
+html[data-dream-skin="active"] [data-app-shell-tab-panel-controller="right"] [class~="h-12"][class~="border-b"][class~="bg-surface"] {
+  background: rgb(var(--ds-panel-rgb) / .66) !important;
+}
+html[data-dream-skin="active"] [class~="@container/request-card"]:has([aria-label="回复…"]) {
+  background: rgb(var(--ds-panel-rgb) / .72) !important;
+}
