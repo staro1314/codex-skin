@@ -142,8 +142,12 @@ test("control center serves an authenticated theme editor and saves immutable dr
     assert.doesNotMatch(shellHtml, /data-window-preview="/,
       "The preview cards must use the current data-window-control binding, not the removed attribute.");
     const stylesCss = await fs.readFile(path.join(projectRoot, "control-center", "public", "styles.css"), "utf8");
-    assert.match(stylesCss, /\.mock-bottom-panel\s*\{[^}]*left:\s*192px/,
-      "The bottom-panel preview must begin after the left navigation panel.");
+    assert.match(stylesCss, /\.mock-app\s*\{[^}]*--mock-left-offset:\s*calc\(var\(--mock-rail-width\) \+ var\(--mock-sidebar-width\)\)/,
+      "The Codex preview must derive its content offset from the current navigation rail and project sidebar widths.");
+    assert.match(stylesCss, /\.mock-bottom-panel\s*\{[^}]*left:\s*var\(--mock-left-offset\)/,
+      "The bottom-panel preview must begin after both leading Codex navigation regions.");
+    assert.match(shellHtml, /mock-shellbar[\s\S]*mock-rail[\s\S]*mock-sidebar[\s\S]*mock-thread[\s\S]*mock-inspector/,
+      "The window preview must show the Codex shell, navigation rail, project sidebar, thread, and trailing inspector together.");
     assert.match(shellHtml, /id="reset-button"/);
     assert.match(shellHtml, /id="new-theme-button"/);
     assert.match(shellHtml, /id="import-theme-button"[^>]+hidden/);
@@ -804,7 +808,9 @@ test("control center launchers keep the double-click and RemoteSigned contract",
     "Applying a saved theme must report success only after live renderer verification.");
   assert.match(action, /Set-DreamSkinPaused/);
   assert.match(themeWindows, /皮肤已恢复显示/);
-  assert.match(themeWindows, /皮肤恢复失败，已保持暂停状态/);
+  assert.match(themeWindows, /即时注入或显示校验未通过/);
+  assert.match(themeWindows, /当前暂停状态未更改/);
+  assert.doesNotMatch(themeWindows, /皮肤恢复失败，已保持暂停状态/);
   assert.match(themeWindows, /请点击“启动 \/ 重新应用 Codex”/);
   assert.match(action, /start-dream-skin\.ps1/);
   assert.match(action, /\$script -RestartExisting/);

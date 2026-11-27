@@ -3,6 +3,7 @@
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
+import { constants as fsConstants } from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -314,6 +315,62 @@ export async function createControlCenter(options = {}) {
   const allowActions = options.allowActions ?? true;
   const embedded = options.embedded === true;
   const importEnabled = embedded && platform === "win32";
+  const startupAnimationFile = path.join(stateRoot, "startup-animation.json");
+  // Persist the managed path, never a bootstrap-scoped media handle.
+  async function validateStartupVideo(videoPath) {
+    if (typeof videoPath !== "string" || videoPath.length > 2048) throw new Error("Invalid startup video");
+    const rootStat = await fs.lstat(stateRoot);
+    if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) throw new Error("Invalid state directory");
+    const stat = await fs.lstat(videoPath);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 1 || stat.size > 32 * 1024 * 1024) throw new Error("Invalid startup video");
+    const relative = path.relative(await fs.realpath(stateRoot), await fs.realpath(videoPath));
+    if (!relative || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) throw new Error("Startup video must be managed");
+    const extension = path.extname(videoPath).toLowerCase();
+    if (![".mp4", ".webm"].includes(extension)) throw new Error("Startup video must be MP4 or WebM");
+    const handle = await fs.open(videoPath, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0));
+    try {
+      const header = Buffer.alloc(16);
+      const { bytesRead } = await handle.read(header, 0, header.length, 0);
+      const detected = validateUploadedMedia("video", header.subarray(0, bytesRead));
+      if (detected.extension !== extension) throw new Error("Startup video content mismatch");
+    } finally { await handle.close(); }
+  }
+
+  async function readStartupAnimation() {
+    let handle;
+    try {
+      const stat = await fs.lstat(startupAnimationFile);
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.size < 1 || stat.size > 4096) return null;
+      handle = await fs.open(startupAnimationFile, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0));
+      const bytes = Buffer.alloc(4097);
+      const { bytesRead } = await handle.read(bytes, 0, bytes.length, 0);
+      if (bytesRead !== stat.size || bytesRead > 4096) return null;
+      const config = JSON.parse(bytes.subarray(0, bytesRead).toString("utf8"));
+      if (!config || typeof config !== "object" || Array.isArray(config)
+        || Object.keys(config).some((key) => !["videoPath", "videoMediaId"].includes(key))) return null;
+      if (!config.videoPath) return null;
+      await validateStartupVideo(config.videoPath);
+      return mediaIds.get(config.videoPath) ?? null;
+    } catch { return null; }
+    finally { await handle?.close(); }
+  }
+
+  async function saveStartupAnimation(videoPath) {
+    await fs.mkdir(stateRoot, { recursive: true });
+    const rootStat = await fs.lstat(stateRoot);
+    if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) throw new Error("Invalid state directory");
+    if (videoPath) await validateStartupVideo(videoPath);
+    const existing = await fs.lstat(startupAnimationFile).catch((error) => {
+      if (error.code !== "ENOENT") throw error;
+      return null;
+    });
+    if (existing && (!existing.isFile() || existing.isSymbolicLink())) throw new Error("Invalid startup configuration");
+    const temporary = `${startupAnimationFile}.${randomBytes(12).toString("hex")}.tmp`;
+    try {
+      await fs.writeFile(temporary, `${JSON.stringify({ videoPath })}\n`, { mode: 0o600, flag: "wx" });
+      await fs.rename(temporary, startupAnimationFile);
+    } finally { await fs.rm(temporary, { force: true }); }
+  }
   const actionRunner = options.actionRunner ?? ((action) => runWindowsAction({
     ...action,
     runtimeRoot,
@@ -364,6 +421,7 @@ export async function createControlCenter(options = {}) {
       warnings: snapshot.warnings,
       themes: snapshot.themes.map((entry) => publicTheme(entry, mediaIds)),
       exports: await exporter.summaries(),
+      startupAnimationId: await readStartupAnimation(),
     });
   }
 
@@ -453,6 +511,20 @@ export async function createControlCenter(options = {}) {
       const mutating = req.method !== "GET" && req.method !== "HEAD";
       if (!authorize(req, mutating)) return json(res, 403, { error: "Control Center authorization failed" });
       if (req.method === "GET" && url.pathname === "/api/bootstrap") return bootstrap(res);
+      if (req.method === "PUT" && url.pathname === "/api/startup-animation") {
+        const body = await readJson(req);
+        if (!body || typeof body !== "object" || Array.isArray(body)
+          || Object.keys(body).length !== 1 || !("videoMediaId" in body)
+          || (body.videoMediaId !== null && (typeof body.videoMediaId !== "string" || !/^[A-Za-z0-9_-]{24}$/.test(body.videoMediaId)))) {
+          return json(res, 400, { error: "请选择有效的启动动画视频，或取消选择" });
+        }
+        const videoMediaId = body.videoMediaId;
+        const videoPath = videoMediaId ? media.get(videoMediaId) : null;
+        if (videoMediaId && !videoPath) return json(res, 404, { error: "启动动画视频句柄已过期，请刷新主题库" });
+        if (videoPath && ![".mp4", ".webm"].includes(path.extname(videoPath).toLowerCase())) return json(res, 400, { error: "启动动画必须选择视频" });
+        await saveStartupAnimation(videoPath ?? null);
+        return json(res, 200, { startupAnimationId: videoMediaId || null });
+      }
       if (req.method === "POST" && url.pathname === "/api/upload") {
         const kind = url.searchParams.get("kind");
         const limit = kind === "image" ? 10 * 1024 * 1024 : kind === "video" ? 32 * 1024 * 1024 : 0;
@@ -512,7 +584,7 @@ export async function createControlCenter(options = {}) {
         if (!allowActions) return json(res, 409, { error: "Platform actions are disabled" });
         if (platform !== "win32") return json(res, 501, { error: "Control Center actions currently require Windows" });
         const body = await readJson(req);
-        if (!new Set(["apply", "pause", "resume", "start", "restore"]).has(body.action)) {
+        if (!new Set(["apply", "pause", "resume", "start", "restart", "reconnect", "restore"]).has(body.action)) {
           return json(res, 400, { error: "Unknown action" });
         }
         let themeId = null;

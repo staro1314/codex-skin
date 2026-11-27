@@ -63,8 +63,8 @@ for (const file of files) {
   test(`wide task workspace matches the sidebar glass opacity in ${file}`, () => {
     const css = readFileSync(join(root, file), "utf8");
     assert.match(css,
-      /Keep the workspace on the same glass opacity as the sidebar[\s\S]*?rgb\(var\(--ds-panel-rgb\) \/ \.46\),\s*rgb\(var\(--ds-bg-rgb\) \/ \.58\) 100%\) !important;/,
-      "The wide task workspace must not introduce a darker second surface over the wallpaper.");
+      /Keep a restrained glass tint[\s\S]*?background:\s*rgb\(var\(--ds-panel-rgb\) \/ var\(--ds-window-opacity-main-surface\)\) !important;/,
+      "The wide task workspace must follow the separately configured main-surface opacity over the wallpaper.");
   });
 
   test(`task artwork does not define a bottom fade layer in ${file}`, () => {
@@ -96,8 +96,8 @@ for (const file of files) {
       /div\.no-drag:has\(> input\[type="text"\]\)\s*\{[\s\S]*?background:\s*transparent !important;[\s\S]*?box-shadow:\s*inset 0 0 0 1px var\(--ds-immersive-line\) !important;/,
       "The input surface must stay transparent while retaining only its boundary line.");
     assert.match(css,
-      /ComposerLayoutRoot[\s\S]*?background:\s*rgb\(var\(--ds-panel-rgb\) \/ \.10\) !important;[\s\S]*?box-shadow:\s*\n?\s*inset 0 0 0 1px var\(--ds-immersive-line\),/,
-      "The current CSS-module composer root must use a translucent micro-highlight surface.");
+      /Codex 26\.803 may expose the task composer[\s\S]*?background:\s*rgb\(var\(--ds-panel-rgb\) \/ var\(--ds-window-opacity-composer-shell\)\) !important;[\s\S]*?inset 0 0 0 1px var\(--ds-immersive-line\)/,
+      "The current CSS-module composer root must use its configured translucent surface with a micro-highlight edge.");
     assert.match(css,
       /\.sticky:has\(:is\(input\[type="text"\], textarea, \[contenteditable="true"\], \[role="textbox"\]\)\)\s*\{[\s\S]*?background:\s*transparent !important;[\s\S]*?box-shadow:\s*none !important;/,
       "Sticky hosts with modern textarea/contenteditable inputs must not retain the bottom shadow.");
@@ -111,16 +111,16 @@ for (const file of files) {
       /Codex 26\.810 renders the remaining black band[\s\S]*?\.sticky:has\(:is\(input\[type="text"\], textarea, \[contenteditable="true"\], \[role="textbox"\]\)\)\s+\[class~="pointer-events-none"\]\[class~="absolute"\]\[class~="bg-gradient-to-t"\]\[class~="from-surface"\]\s*\{[\s\S]*?display:\s*none !important;/,
       "The confirmed Codex 26.810 sticky-child gradient must be removed.");
     assert.match(css,
-      /Codex 26\.818 keeps the bottom sticky gradient[\s\S]*?\.thread-scroll-container:has\(\[data-ds-part="composer"\], \[class\*="_ComposerLayoutRoot_"\]\)[\s\S]*?\.sticky\s+\[class~="pointer-events-none"\]\[class~="absolute"\]\[class~="bg-gradient-to-t"\]\[class~="from-surface"\][\s\S]*?display:\s*none !important;/,
+      /Codex 26\.1120 keeps the bottom sticky gradient[\s\S]*?\.thread-scroll-container:has\(\[data-ds-part="composer"\], :is\(\[data-codex-composer-root\], \[class\*="ComposerLayoutRoot-"\], \[class\*="_ComposerLayoutRoot_"\]\)\)[\s\S]*?\.sticky\s+\[class~="pointer-events-none"\]\[class~="absolute"\]\[class~="bg-gradient-to-t"\]\[class~="from-surface"\][\s\S]*?display:\s*none !important;/,
       "The current sibling-layout sticky gradient must be removed only when a task thread owns the composer.");
     assert.match(css,
-      /Codex 26\.818 keeps the bottom sticky gradient[\s\S]*?\.thread-scroll-container:has\(\[data-ds-part="composer"\], \[class\*="_ComposerLayoutRoot_"\]\)[\s\S]*?\.min-w-0:has\(\[class\*="_ComposerLayoutRoot_"\]\)\s+\[class~="pointer-events-none"\]\[class~="absolute"\]\[class~="bg-gradient-to-t"\]\[class~="from-surface"\][\s\S]*?display:\s*none !important;/,
+      /Codex 26\.1120 keeps the bottom sticky gradient[\s\S]*?\.thread-scroll-container:has\(\[data-ds-part="composer"\], :is\(\[data-codex-composer-root\], \[class\*="ComposerLayoutRoot-"\], \[class\*="_ComposerLayoutRoot_"\]\)\)[\s\S]*?\.min-w-0:has\(:is\(\[data-codex-composer-root\], \[class\*="ComposerLayoutRoot-"\], \[class\*="_ComposerLayoutRoot_"\]\)\)\s+\[class~="pointer-events-none"\]\[class~="absolute"\]\[class~="bg-gradient-to-t"\]\[class~="from-surface"\][\s\S]*?display:\s*none !important;/,
       "The current composer-root gradient must be removed without changing the composer surface itself.");
     assert.match(css,
       /Approval replaces the textbox[\s\S]*?\.thread-scroll-container:has\(\[data-codex-approval-surface\]\)[\s\S]*?\.sticky\s+\[class~=\"pointer-events-none\"\]\[class~=\"absolute\"\]\[class~=\"bg-gradient-to-t\"\]\[class~=\"from-surface\"\][\s\S]*?display:\s*none !important;/,
       "Approval state must remove the sibling-layout sticky gradient without changing ordinary input composers.");
     assert.match(css,
-      /Approval replaces the textbox[\s\S]*?\.thread-scroll-container:has\(\[data-codex-approval-surface\]\)[\s\S]*?\.min-w-0:has\(\[class\*="_ComposerLayoutRoot_"\]\)\s+\[class~=\"pointer-events-none\"\]\[class~=\"absolute\"\]\[class~=\"bg-gradient-to-t\"\]\[class~=\"from-surface\"\][\s\S]*?display:\s*none !important;/,
+      /Approval replaces the textbox[\s\S]*?\.thread-scroll-container:has\(\[data-codex-approval-surface\]\)[\s\S]*?\.min-w-0:has\(:is\(\[data-codex-composer-root\], \[class\*="ComposerLayoutRoot-"\], \[class\*="_ComposerLayoutRoot_"\]\)\)\s+\[class~=\"pointer-events-none\"\]\[class~=\"absolute\"\]\[class~=\"bg-gradient-to-t\"\]\[class~=\"from-surface\"\][\s\S]*?display:\s*none !important;/,
       "Approval state must remove the sibling composer-root gradient without changing the composer surface itself.");
     assert.match(css,
       /data-codex-approval-surface[\s\S]*?\.sticky:has\(\[data-codex-approval-surface\]\)\s*\{[\s\S]*?background:\s*transparent !important;[\s\S]*?box-shadow:\s*none !important;/,

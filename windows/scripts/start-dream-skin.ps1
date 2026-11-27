@@ -1,7 +1,8 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
   [int]$Port = 9335,
   [switch]$RestartExisting,
+  [switch]$ForceRestart,
   [switch]$PromptRestart,
   [string]$ProfilePath,
   [switch]$ForegroundInjector,
@@ -10,6 +11,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($ForceRestart -and -not $RestartExisting) {
+  throw 'ForceRestart requires explicit RestartExisting authorization.'
+}
 $PortExplicit = $PSBoundParameters.ContainsKey('Port')
 $Injector = Join-Path $PSScriptRoot 'injector.mjs'
 . (Join-Path $PSScriptRoot 'common-windows.ps1')
@@ -100,7 +104,7 @@ try {
     Get-DreamSkinCodexProcesses -Codex $codexToStop
   }
   $closedExistingCodex = $false
-  if (-not $debugReady -and $codexProcesses.Count -gt 0) {
+  if ((-not $debugReady -or $ForceRestart) -and $codexProcesses.Count -gt 0) {
     $restartAuthorized = [bool]$RestartExisting
     if (-not $restartAuthorized -and $PromptRestart) {
       $restartAuthorized = Confirm-DreamSkinRestart -Message "Codex must restart once to enable $($script:DreamSkinProductName). Unsaved input may be lost. Restart now?"
@@ -196,6 +200,20 @@ try {
       }
     }
     throw $launchError
+  }
+
+  # Only a newly launched, verified browser is eligible. This independent fast
+  # path checks the official loader before theme image/payload work. Missing or
+  # already replaced loaders are skipped permanently, never replayed in a chat.
+  if ($launchedWithCdp -and -not $RequireUnpaused) {
+    try {
+      $startup = Invoke-DreamSkinNative -FilePath $node.Path -ArgumentList @(
+        $Injector, '--startup', '--port', "$Port", '--browser-id', $cdpIdentity.BrowserId,
+        '--state-root', $StateRoot, '--timeout-ms', '2000')
+      Write-DreamSkinUtf8FileAtomically -Path (Join-Path $StateRoot 'startup-animation.log') -Content (($startup.Output -join "`r`n") + "`r`n")
+    } catch {
+      Write-Warning 'Startup animation was skipped; normal theme startup continues.'
+    }
   }
 
   try {

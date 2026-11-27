@@ -1,23 +1,33 @@
 {
   "schema": "codex-dream-skin-selectors/1",
-  "description": "双端统一选择器契约。scope 与 required 来自双端 DOM 快照实测；shell-main 与 header-tint 另由 2026-07-31 Codex 26.727.40816 真实 macOS renderer 复核。doctor / CI 应逐条 querySelector 并按 tier 判级：L1 缺失=皮肤主行为受损，L2 缺失=精修静默降级。",
+  "description": "双端统一选择器契约。doctor / CI 应逐条 querySelector 并按 tier 判级：L1 缺失=皮肤主行为受损，L2 缺失=精修静默降级。当前 26.1120 Windows 档案是官方包静态资源与桌面 AX 证据的 snapshot，尚未完成 live CDP DOM/计算样式验收。",
   "verifiedAgainst": {
-    "date": "2026-09-29",
-    "chromium": "150.0.7871.124（历史双端快照）；150.0.7871.182（macOS 真实 renderer 复核）；154.0.8037.57（Windows 真实 renderer）",
+    "date": "2026-11-27",
+    "chromium": "158.0.8127.89（Windows Store 包 26.1120.6357.0）；150.0.7871.124（历史双端快照）；150.0.7871.182（macOS 真实 renderer 复核）；154.0.8037.57（Windows 真实 renderer）",
     "codexVersionMac": "26.715.61943（历史快照）；26.727.40816（真实 renderer 复核）",
-    "codexVersionWindows": "26.924.2738.0（2026-09-29 真实 renderer）；历史快照版本号未记录",
+    "codexVersionWindows": "26.1120.50957（用户确认；Windows Store 包版本 26.1120.6357.0）；26.924.2738.0（2026-09-29 真实 renderer）",
     "fixtures": [
       "runtime/dom-fixtures/codex-dom-fixture-darwin-watch.json (15 状态)",
       "runtime/dom-fixtures/codex-dom-fixture-win32-watch.json (7 状态)",
       "Codex 26.727.40816 signed macOS app, live app:// renderer",
-      "Codex 26.924.2738.0 Windows Store app, live app:// renderer"
+      "Codex 26.924.2738.0 Windows Store app, live app:// renderer",
+      "Codex 26.1120.6357.0 Windows Store package app.asar read-only static scan",
+      "Codex Desktop 26.1120.50957 AX tree 2026-11-27; desktop screenshot/CDP DOM unavailable"
     ],
-    "verdict": "双端运行时继续共用一份 selector/CSS 合同。26.924.2738.0 Windows 实测把 data-app-shell-main-content-top-fade 从渐变节点上移到整个会话内容容器，真实渐变仍为 aria-hidden 的 _MainContentTopFade_ 子节点；合同必须排除带业务子树的容器，避免 display:none 隐藏正文。"
+    "verdict": "26.1120 Windows 包与 AX 证据确认 app shell main 仍使用 main[data-app-shell-main-surface]，侧栏改用 data-app-shell-page-sidebar，顶栏使用 data-app-shell-titlebar，composer 提供 data-codex-composer-root，右侧可调整面板改用 relative/h-full/border-l 包装。选择器已按这些稳定锚点更新，但当前没有 CDP page target、DOM 计数、计算样式或可用窗口截图，因此该版本仅标为 snapshot，不能称 live validated。历史 26.924 Windows 仍保留独立真实 renderer 记录。"
   },
   "compatibilityMatrix": {
     "schema": "codex-dream-skin-selector-compatibility/1",
     "unknownMode": "conservative",
     "profiles": [
+      {
+        "id": "codex-26.1120-windows-snapshot",
+        "platforms": ["windows"],
+        "versionPattern": "^26\\.1120\\.",
+        "mode": "snapshot",
+        "evidence": "package-static-and-desktop-ax-2026-11-27",
+        "notes": "Windows package 26.1120.6357.0 read-only app.asar evidence plus Codex 26.1120.50957 desktop AX tree; no live CDP DOM or computed-style evidence, so do not treat as live validation."
+      },
       {
         "id": "codex-26.924-windows",
         "platforms": ["windows"],
@@ -59,24 +69,27 @@
   },
   "selectors": [
     { "key": "profile-menu-trigger", "selector": "button[aria-label='打开个人资料菜单'], button[aria-label='Open profile menu']", "tier": "L2", "scope": "all", "required": false, "notes": "左下角用户菜单触发器；使用 aria-controls/aria-labelledby 关系标记对应菜单，避免把其他 role=menu 一并改样式" },
-    { "key": "shell-main", "selector": "main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"])", "tier": "L1", "scope": "all", "required": true, "notes": "全局主表面。26.727.40816 提供 data-app-shell-main-surface，并使用 _MainContentSurface_ CSS Module；保留旧类兼容历史版本，前缀只限定在 main 元素。mac 设置页缺失（win 存在），缺失时整页仅 L0" },
-    { "key": "left-panel", "selector": "aside:is(.app-shell-left-panel, [class~=\"bg-token-main-surface-primary\"])", "tier": "L1", "scope": "all", "required": true, "notes": "左侧栏；兼容旧版 app-shell-left-panel 与新版 token surface 侧栏，收起/重建时会移除节点，勿在其消失时清皮" },
-    { "key": "floating-left-panel", "selector": "aside[data-testid=\"app-shell-floating-left-panel\"]", "tier": "L2", "scope": "overlay", "required": false, "notes": "Windows 26.803 实测由标题栏按钮展开的左侧浮动栏；使用专用稳定 testid 精确识别，不扩大到其他 aside 或工具面板" },
+    { "key": "shell-main", "selector": "main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"])", "tier": "L1", "scope": "all", "required": true, "notes": "全局主表面。26.1120 Windows 静态 renderer 保留 main[data-app-shell-main-surface=default]；旧 _MainContentSurface_ 留作历史回退。mac 设置页可能没有 main，锚点缺失时降级为 L0" },
+    { "key": "left-panel", "selector": ":is(aside:is(.app-shell-left-panel, [class~=\"bg-token-main-surface-primary\"]), [data-app-shell-page-sidebar=\"true\"])", "tier": "L1", "scope": "all", "required": true, "notes": "26.1120 Windows 使用 data-app-shell-page-sidebar=true 标记 div 侧栏；保留旧 aside/token 结构回退。收起/重建时会移除节点，勿在节点暂时消失时清皮" },
+    { "key": "leading-sidebar", "selector": "[data-app-shell-leading-sidebar]", "tier": "L2", "scope": "all", "required": false, "notes": "26.1120 Windows app-shell 独立前导侧栏容器，与 data-app-shell-page-sidebar 项目/会话侧栏是兄弟区域；只调整背景，不改变其宽度与原生导航交互" },
+    { "key": "floating-left-panel", "selector": ":is(aside[data-testid=\"app-shell-floating-left-panel\"], [data-pip-obstacle=\"app-shell-floating-left-panel\"])", "tier": "L2", "scope": "overlay", "required": false, "notes": "旧 Windows 构建使用专用 testid；26.1120 固定浮层使用 data-pip-obstacle=app-shell-floating-left-panel，限定只命中导航浮层" },
       { "key": "floating-sidebar-surface", "selector": "aside.app-shell-left-panel .sidebar-navigation > .sidebar-navigation", "tier": "L2", "scope": "overlay", "required": false, "notes": "Windows 26.1013 收起侧栏后悬浮展开的独立导航底板；运行时还需确认 aside 宽度不超过 72px，避免误标展开态" },
-    { "key": "utility-side-panel", "selector": "div[class~=\"absolute\"][class~=\"top-0\"][class~=\"bottom-0\"][class~=\"left-0\"][class~=\"min-w-0\"][class~=\"border-l\"][class~=\"border-default\"]:has([data-app-shell-tabs=\"true\"]):has([data-app-shell-tab-panel-controller=\"right\"]):not(:has([data-app-shell-tab-panel-controller=\"bottom\"]))", "tier": "L2", "scope": "overlay", "required": false, "notes": "Windows live DOM 2026-10-21：右侧浏览器外层根已不再带任何 bg-surface 类或 pressed 按钮；由 absolute/top/bottom/left、border-l、border-default、tabs 与 right tabpanel 结构限定，并排除底部 tabpanel" },
+    { "key": "utility-side-panel", "selector": ":is(div[class~=\"absolute\"][class~=\"top-0\"][class~=\"bottom-0\"][class~=\"left-0\"][class~=\"min-w-0\"][class~=\"border-l\"][class~=\"border-default\"], div[class~=\"relative\"][class~=\"flex\"][class~=\"h-full\"][class~=\"shrink-0\"][class~=\"border-l\"][class~=\"border-default\"]):has([data-app-shell-tabs=\"true\"]):has([data-app-shell-tab-panel-controller=\"right\"]):not(:has([data-app-shell-tab-panel-controller=\"bottom\"]))", "tier": "L2", "scope": "overlay", "required": false, "notes": "旧窗口侧栏保留 absolute 定位分支；26.1120 新面板使用 relative flex h-full shrink-0 border-l border-default 包装，并要求 tabs 与 right tabpanel 同时存在，排除 bottom 面板" },
+    { "key": "trailing-sidebar", "selector": "[data-app-shell-trailing-sidebar]", "tier": "L2", "scope": "thread", "required": false, "notes": "26.1120 Windows app-shell 右侧摘要/检查栏外层。与内部已有 tabs + right tabpanel 的 utility-side-panel 分开标记，避免重复叠加玻璃层" },
     { "key": "browser-sidebar-webview", "selector": "[data-browser-sidebar-webview]", "tier": "L2", "scope": "overlay", "required": false, "notes": "浏览器侧栏的 WebView 宿主边界；只标记宿主容器用于调整其背景 alpha，嵌套原生 webview 仍保持几何与页面样式隔离" },
       { "key": "browser-start-page", "selector": "[data-app-shell-tab-panel-controller=\"right\"] [class~=\"bg-surface-canvas\"]", "tier": "L2", "scope": "overlay", "required": false, "notes": "Windows 26.1013 原生浏览器新标签工具首页画布；不是 WebView guest，只在右侧 tabpanel 内标记" },
       { "key": "browser-toolbar", "selector": "[data-app-shell-tab-panel-controller=\"right\"] [class~=\"h-12\"][class~=\"border-b\"][class~=\"bg-surface\"]", "tier": "L2", "scope": "overlay", "required": false, "notes": "Windows 26.1013 右侧浏览器 48px 导航工具栏；独立于新标签画布和 WebView guest" },
       { "key": "question-request-card", "selector": "[class~=\"@container/request-card\"]", "tier": "L2", "scope": "overlay", "required": false, "notes": "Windows 26.1013 问题/回复卡外壳；运行时还需确认回复输入框 aria-label，避免命中其他请求或审批卡" },
     { "key": "bottom-panel", "selector": "div[class~=\"absolute\"][class~=\"inset-x-0\"][class~=\"top-0\"][class~=\"min-h-0\"][class~=\"border-t\"][class~=\"border-default\"]:has([data-app-shell-tabs=\"true\"]):has([data-app-shell-tab-panel-controller=\"bottom\"])", "tier": "L2", "scope": "overlay", "required": false, "notes": "Windows live DOM 2026-09-29：底部面板外层根；Codex 26.924 已移除旧 bg-surface 类，仍由 inset-x/top、border-t、border-default 与 data-app-shell-tab-panel-controller=bottom 的结构关系限定" },
-    { "key": "header-tint", "selector": "header:is(.app-header-tint, [data-app-shell-header-edge-scroll], [class*=\"_Header_\"])", "tier": "L1", "scope": "all", "required": true, "notes": "顶栏。26.727.40816 输出 data-app-shell-header-edge-scroll 并使用 _Header_ CSS Module；保留旧类兼容历史版本，前缀只限定在 header 元素。皮肤不得覆盖其 position/z-index（既有回归约束）" },
+    { "key": "header-tint", "selector": "header:is(.app-header-tint, [data-app-shell-titlebar], [data-app-shell-header-edge-scroll], [class*=\"_Header_\"])", "tier": "L1", "scope": "all", "required": true, "notes": "26.1120 titlebar 静态 renderer 为 header[data-app-shell-titlebar]，并承载应用菜单栏；保留历史 header 锚点。皮肤不得覆盖顶栏 position/z-index（既有回归约束）" },
+    { "key": "unified-tab-strip", "selector": "[data-app-shell-unified-tab-strip]", "tier": "L2", "scope": "all", "required": false, "notes": "26.1120 Windows 顶部统一 Codex 标签条；独立于 titlebar header，但保留原生标签排列、拖动和点击行为" },
     { "key": "main-content-top-fade", "selector": ":is(.app-shell-main-content-top-fade, [data-app-shell-main-content-top-fade][aria-hidden=\"true\"], [class*=\"_MainContentTopFade_\"])", "tier": "L2", "scope": "all", "required": false, "notes": "主区顶部渐变遮罩。26.924.2738.0 将 data-app-shell-main-content-top-fade=visible 放到包裹整个会话的容器，直接隐藏该属性会让正文和输入区变成 0x0；仅接受旧专用类、aria-hidden 的专用 data 节点或 _MainContentTopFade_ CSS Module 节点。" },
     { "key": "home-icon", "selector": "[data-testid=\"home-icon\"]", "tier": "L1", "scope": "home", "required": true, "notes": "首页判定信号，双端一致" },
     { "key": "home-route", "selector": "[role=\"main\"]:has([data-testid=\"home-icon\"])", "tier": "L1", "scope": "home", "required": true, "notes": "首页容器。实测 [role=main] 仅存在于首页——它不是通用路由锚点，thread 页没有" },
     { "key": "home-route-css", "selector": "[role=\"main\"]", "tier": "L1", "scope": "home", "required": true, "notes": "home-route 的 CSS 可组合别名：不含 :has()。CSS 禁止 :has() 嵌套，home-route 原选择器一旦写进 :has()/:not(:has()) 整条规则会被解析器丢弃（v1.3.1 全窗口首页与任务页氛围背景因此失效）。依据与 home-route 相同的实测：[role=main] 仅存在于首页；该锚点缺失时 CSS 路由门控整体失效，故必须按 L1 必需项监控" },
     { "key": "home-banners", "selector": ".home-banners", "tier": "L2", "scope": "home", "required": false, "notes": "Codex 26.721+ 新增的原生首页 banner 插槽，位于 home-route 第一个子节点内、通常为空（0 子节点）靠原生 empty:hidden 折叠。真正的首页内容（标题/建议卡/输入框）在这个版本上已变成该插槽外层容器的兄弟节点，不再是它的后代（见 #244 实测：home-route > div:first-child 被撑到 100% 高度会把内容挤出视口）。用于判定新旧 home DOM 形态，皮肤据此把 first-child 链路的强制尺寸限定在旧形态或改走兄弟节点" },
-    { "key": "composer-chrome", "selector": ":is(.composer-surface-chrome, [class*=\"_ComposerLayoutRoot_\"])", "tier": "L2", "scope": "home+thread", "required": false, "notes": "输入框外壳。Windows Codex 26.1013 实机使用 _ComposerLayoutRoot_；保留旧类兼容。detail 路由可无 composer" },
-    { "key": "composer-toolbar", "selector": ":is(.composer-surface-chrome [class*=\"_footer_\"], [class*=\"_ComposerLayoutRoot_\"] [class*=\"_ComposerLayoutFooter_\"])", "tier": "L2", "scope": "home+thread", "required": false, "notes": "输入框底部工具栏；Windows Codex 26.1013 实机为 _ComposerLayoutFooter_，保留旧结构" },
+    { "key": "composer-chrome", "selector": ":is(.composer-surface-chrome, [data-codex-composer-root], [class*=\"ComposerLayoutRoot-\"], [class*=\"_ComposerLayoutRoot_\"])", "tier": "L2", "scope": "home+thread", "required": false, "notes": "输入框外壳。26.1120 提供 data-codex-composer-root，CSS Module 改为 ComposerLayoutRoot-<hash>；兼容旧下划线类名。detail 路由可无 composer" },
+    { "key": "composer-toolbar", "selector": ":is(.composer-surface-chrome [class*=\"_footer_\"], [class*=\"_ComposerLayoutRoot_\"] [class*=\"_ComposerLayoutFooter_\"], [data-codex-composer-root] [data-composer-trailing-controls], [class*=\"ComposerLayoutRoot-\"] [class*=\"ComposerLayoutFooter-\"])", "tier": "L2", "scope": "home+thread", "required": false, "notes": "26.1120 使用 data-composer-trailing-controls 和 ComposerLayoutFooter-<hash> 标记底部尾部控件；兼容旧 footer 类名" },
     { "key": "home-utility", "selector": "[class*=\"_homeUtilityBar_\"]", "tier": "L2", "scope": "home", "required": false, "notes": "CSS Modules 前缀匹配；模块名跨端稳定、hash 随版本变，禁止匹配完整 hash" },
     { "key": "game-source", "selector": "[data-feature=\"game-source\"]", "tier": "L2", "scope": "home", "required": false },
     { "key": "home-suggestions", "selector": ".group\\/home-suggestions", "tier": "L2", "scope": "home", "required": false },
@@ -85,7 +98,7 @@
     { "key": "thread-surface", "selector": ".thread-scroll-container", "tier": "L2", "scope": "thread", "required": false, "notes": "会话滚动表面；双端活动会话快照均存在" },
     { "key": "message", "selector": ":is([data-message-author-role], [data-local-conversation-user-anchor], [data-local-conversation-final-assistant])", "tier": "L2", "scope": "thread", "required": false, "notes": "用户与助手消息的稳定语义边界；兼容旧版 role 属性和 Codex 26.727.4816 的用户/助手语义属性，运行时对子节点变更做合并刷新" },
     { "key": "settings-panel", "selector": "[data-settings-panel-slug=\"general-settings\"]", "tier": "L2", "scope": "settings", "required": false, "notes": "Codex 26.727 设置页稳定导航锚点；设置页可先落在 General，不再保证 appearance-theme 或 theme-preview 存在" },
-    { "key": "settings-page", "selector": "main[class*=\"_MainContentSurface_\"] div[class~=\"electron:bg-surface\"][class~=\"windows:rounded-tl-lg\"]", "tier": "L2", "scope": "settings", "required": false, "notes": "Windows 26.903 live DOM 2026-09-14：设置右侧内容框位于 MainContentSurface 内并保留 Electron surface 与 Windows 左上圆角，但已移除 elevation-prominent、直接 toolbar 和直接 overflow-y-auto 结构，且中间增加了布局包装层；用主内容后代与双 class 联合限定，避免命中设置卡片和聊天 surface" },
+    { "key": "settings-page", "selector": "main:is([data-app-shell-main-surface], .main-surface, [class*=\"_MainContentSurface_\"]) div[class~=\"electron:bg-surface\"][class~=\"windows:rounded-tl-lg\"]", "tier": "L2", "scope": "settings", "required": false, "notes": "26.1120 bundle 保留 electron:bg-surface 与 windows:rounded-tl-lg 设置框，但 main 改用 data-app-shell-main-surface；保留旧 MainContentSurface 回退并限定在 main 后代，避免命中普通卡片" },
     { "key": "appearance-radio", "selector": "input[name=\"appearance-theme\"]", "tier": "L2", "scope": "settings", "required": false, "notes": "旧版外观三选一；新设置页可能仅有 settings-panel" },
     { "key": "overlay-menu", "selector": "[role=\"menu\"]", "tier": "L2", "scope": "overlay", "required": false },
     { "key": "overlay-dialog", "selector": "[role=\"dialog\"]", "tier": "L2", "scope": "overlay", "required": false },

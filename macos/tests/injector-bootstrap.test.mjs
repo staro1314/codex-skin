@@ -8,7 +8,10 @@ import { earlyPayloadFor } from "../scripts/injector.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const injectorPath = path.resolve(here, "../scripts/injector.mjs");
 const source = await fs.readFile(injectorPath, "utf8");
-const shellSelector = 'main:is(.main-surface, [data-app-shell-main-surface], [class*="_MainContentSurface_"])';
+const selectorContract = JSON.parse(await fs.readFile(path.resolve(here, "../../tools/selectors.json"), "utf8"));
+const selectorFor = (key) => selectorContract.selectors.find((entry) => entry.key === key)?.selector;
+const shellSelector = selectorFor("shell-main");
+const sidebarSelector = selectorFor("left-panel");
 
 function createFixture() {
   const domReady = [];
@@ -34,7 +37,7 @@ function createFixture() {
       addEventListener(type, callback) { if (type === "DOMContentLoaded") domReady.push(callback); },
       querySelector(selector) {
         if (selector === shellSelector) return markers.shell ? {} : null;
-        if (selector === 'aside:is(.app-shell-left-panel, [class~="bg-token-main-surface-primary"])') return markers.sidebar ? {} : null;
+        if (selector === sidebarSelector) return markers.sidebar ? {} : null;
         if (selector === "[role=\"main\"]") return markers.main ? {} : null;
         if (selector === "main, [role=\"main\"]") return markers.main ? {} : null;
         if (selector === '[data-settings-panel-slug="general-settings"]') {

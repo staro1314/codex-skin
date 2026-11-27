@@ -1,15 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { SKIN_VERSION, verifySession, waitForVerifiedSession } from "../scripts/injector.mjs";
 
-// Mirrors macos/assets/selectors.json — keep these in sync when that file's
-// selector strings change, since this mock's querySelector matches by exact
-// string equality and silently returns null on drift.
+// Use the shared selector contract so Windows package changes cannot silently
+// leave the mock renderer describing an obsolete shell.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const selectorContract = JSON.parse(await fs.readFile(path.resolve(here, "../../tools/selectors.json"), "utf8"));
+const selectorFor = (key) => selectorContract.selectors.find((entry) => entry.key === key)?.selector;
 const selectors = {
-  shell: 'main:is(.main-surface, [data-app-shell-main-surface], [class*="_MainContentSurface_"])',
-  sidebar: 'aside:is(.app-shell-left-panel, [class~="bg-token-main-surface-primary"])',
-  composer: ".composer-surface-chrome",
+  shell: selectorFor("shell-main"),
+  sidebar: selectorFor("left-panel"),
+  header: selectorFor("header-tint"),
+  composer: selectorFor("composer-chrome"),
   home: '[role="main"]:has([data-testid="home-icon"])',
   homeIcon: '[data-testid="home-icon"]',
   gameSource: '[data-feature="game-source"]',
@@ -53,6 +59,7 @@ function makeDomFixture({
   scope = { level: "L1", baseState: "thread", missingL1: [] },
   shell = makeElement(),
   sidebar = makeElement(),
+  header = makeElement(),
   composer = makeElement(),
   settings = null,
   visibilityState = "visible",
@@ -74,13 +81,23 @@ function makeDomFixture({
     querySelector(selector) {
       if (selector === selectors.shell) return shell;
       if (selector === selectors.sidebar) return sidebar;
+      if (selector === selectors.header) return header;
       if (selector === selectors.composer) return composer;
       if (selector === selectors.settings || selector === selectors.themePreview) return settings;
       if (selector === selectors.home || selector === selectors.homeIcon ||
           selector === selectors.gameSource || selector === selectors.suggestions) return null;
       return null;
     },
-    querySelectorAll: () => [],
+    querySelectorAll(selector) {
+      if (selector === selectors.shell) return [shell];
+      if (selector === selectors.sidebar) return [sidebar];
+      if (selector === selectors.header) return [header];
+      if (selector === selectors.composer) return [composer];
+      if (selector === selectors.settings || selector === selectors.themePreview) {
+        return settings ? [settings] : [];
+      }
+      return [];
+    },
     getElementById: (id) => id === "codex-dream-skin-style" ? styleNode : null,
   };
   const window = {
@@ -138,7 +155,7 @@ async function verify(overrides = {}) {
 
 test("visible L1 renderer passes exact macOS verification", async () => {
   const result = await verify();
-  assert.equal(result.pass, true);
+  assert.equal(result.pass, true, JSON.stringify(result));
   assert.equal(result.shell.visible, true);
   assert.equal(result.sidebar.visible, true);
 });

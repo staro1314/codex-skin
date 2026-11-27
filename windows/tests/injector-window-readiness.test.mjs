@@ -8,11 +8,14 @@ import { SKIN_VERSION, verifySession } from "../scripts/injector.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const startPath = path.resolve(here, "../scripts/start-dream-skin.ps1");
+const selectorContract = JSON.parse(await fs.readFile(path.resolve(here, "../../tools/selectors.json"), "utf8"));
+const selectorFor = (key) => selectorContract.selectors.find((entry) => entry.key === key)?.selector;
 
 const selectors = {
-  shell: 'main:is(.main-surface, [data-app-shell-main-surface], [class*="_MainContentSurface_"])',
-  sidebar: 'aside:is(.app-shell-left-panel, [class~="bg-token-main-surface-primary"])',
-  composer: ".composer-surface-chrome",
+  shell: selectorFor("shell-main"),
+  sidebar: selectorFor("left-panel"),
+  header: selectorFor("header-tint"),
+  composer: selectorFor("composer-chrome"),
   homeIcon: '[data-testid="home-icon"]',
   home: '[role="main"]:has([data-testid="home-icon"])',
   gameSource: '[data-feature="game-source"]',
@@ -87,6 +90,7 @@ function makeDomFixture({
   scope = { level: "L1", baseState: "thread", missingL1: [] },
   shell = makeElement(),
   sidebar = makeElement(),
+  header = makeElement(),
   composer = makeElement(),
   home = null,
   homeSignal = null,
@@ -115,6 +119,7 @@ function makeDomFixture({
     querySelector(selector) {
       if (selector === selectors.shell) return shell;
       if (selector === selectors.sidebar) return sidebar;
+      if (selector === selectors.header) return header;
       if (selector === selectors.composer) return composer;
       if (selector === selectors.homeIcon) return null;
       if (selector === selectors.home) return home;

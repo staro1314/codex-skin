@@ -38,6 +38,9 @@ const FALLBACK_WINDOW_OPACITY = {
   composer: 0.10,
   composerShell: 0.10,
   composerEditor: 0.10,
+  navRail: 0.10,
+    steeringCard: 0.56,
+    changeIndicator: 0.56,
   environmentHeader: 0.56,
   bottomPanel: 0.68,
   bottomToolbar: 0.62,
@@ -80,6 +83,7 @@ const state = {
   actionsEnabled: false,
   importEnabled: false,
   exports: {},
+  startupAnimationId: null,
   themeFilter: "all",
   libraryMedia: "image",
   themeQuery: "",
@@ -100,7 +104,7 @@ const elements = Object.fromEntries([
   "effect-brightness-output", "effect-saturation", "effect-saturation-output", "effect-hue", "effect-hue-output",
   "export-version", "publisher-name", "publisher-id", "export-license", "export-summary", "export-ai",
   "export-history-note", "save-status", "reset-button", "pause-button", "resume-button", "apply-button", "save-button",
-  "export-button", "save-apply-button", "start-codex-button", "restore-button", "action-dock", "operation-progress", "operation-progress-label", "operation-progress-time",
+  "export-button", "save-apply-button", "start-codex-button", "restart-codex-button", "restore-button", "action-dock", "operation-progress", "operation-progress-label", "operation-progress-time",
   "toast", "new-theme-dialog", "new-theme-name", "new-theme-type-image",
   "new-theme-type-video", "new-theme-file", "new-theme-file-label", "new-theme-file-hint", "new-theme-error",
   "new-theme-cancel", "new-theme-confirm",
@@ -651,7 +655,8 @@ function attachLibraryVideoPreviews() {
 
 function renderThemeList() {
   disposeLibraryVideos();
-  const mediaThemes = state.themes.filter((theme) => Boolean(theme.videoMediaId) === (state.libraryMedia === "video"));
+  const mediaThemes = state.themes.filter((theme) => state.libraryMedia === "image"
+    ? !theme.videoMediaId : Boolean(theme.videoMediaId));
   elements.themeCount.textContent = String(mediaThemes.length).padStart(2, "0");
   const queryText = state.themeQuery.trim().toLocaleLowerCase();
   const visibleThemes = mediaThemes.filter((theme) => {
@@ -680,7 +685,7 @@ function renderThemeList() {
     const title = document.createElement("b");
     title.textContent = cleanThemeName(theme.name);
     const meta = document.createElement("small");
-    meta.textContent = `${kindLabel(theme.kind)} / ${theme.videoMediaId ? "▶ 视频 · 悬停预览" : "图片背景"}`;
+    meta.textContent = `${kindLabel(theme.kind)} / ${theme.videoMediaId ? "▶ 视频 · 可设为启动动画" : "图片背景"}`;
     copy.append(title, meta);
     if (theme.kind === "saved") {
       const badge = document.createElement("span");
@@ -693,6 +698,30 @@ function renderThemeList() {
     button.append(image, copy, arrow);
     button.addEventListener("click", () => selectTheme(theme.id));
     card.append(button);
+    if (state.libraryMedia === "startup" && theme.videoMediaId) {
+      const startupButton = document.createElement("button");
+      const activeStartup = state.startupAnimationId === theme.videoMediaId;
+      startupButton.type = "button";
+      startupButton.className = "theme-startup-toggle";
+      startupButton.textContent = activeStartup ? "取消启动动画" : "设为启动动画";
+      startupButton.setAttribute("aria-pressed", String(activeStartup));
+      startupButton.addEventListener("click", async (event) => {
+        event.stopPropagation();
+        const nextStartup = activeStartup ? null : theme.videoMediaId;
+        startupButton.disabled = true;
+        try {
+          const result = await api("/api/startup-animation", { method: "PUT", body: JSON.stringify({ videoMediaId: nextStartup }) });
+          state.startupAnimationId = result.startupAnimationId ?? null;
+        } catch (error) {
+          toast(error.message, true);
+          startupButton.disabled = false;
+          return;
+        }
+        renderThemeList();
+        toast(activeStartup ? "已取消启动动画" : `已将“${cleanThemeName(theme.name)}”设为启动动画`);
+      });
+      card.append(startupButton);
+    }
     if (theme.kind === "saved") {
       const deleteButton = document.createElement("button");
       deleteButton.type = "button";
@@ -966,6 +995,8 @@ async function refresh(selectId = null) {
   state.importEnabled = payload.app.importEnabled === true;
   elements.importThemeButton.hidden = !state.importEnabled;
   state.exports = payload.exports ?? {};
+  state.startupAnimationId = payload.startupAnimationId ?? null;
+  localStorage.removeItem("codex-skin-startup-animation");
   state.connected = true;
   elements.connectionDot.classList.add("online");
   elements.systemStatus.textContent = payload.paused ? "皮肤已暂停 / 服务在线" : "本地主题引擎在线";
@@ -1134,25 +1165,60 @@ async function deleteTheme(themeId = state.selectedId) {
   }
 }
 
+const nativeStartupRequests = new Map();
+window.chrome?.webview?.addEventListener("message", ({ data }) => {
+  if (data?.type !== "codex-startup-result") return;
+  const pending = nativeStartupRequests.get(data.id);
+  if (!pending) return;
+  nativeStartupRequests.delete(data.id);
+  clearTimeout(pending.timer);
+  if (data.ok) pending.resolve(data);
+  else pending.reject(new Error(data.message || "Codex 启动失败"));
+});
+
+function requestNativeStartup(name) {
+  return new Promise((resolve, reject) => {
+    const id = crypto.randomUUID();
+    const timer = setTimeout(() => {
+      nativeStartupRequests.delete(id);
+      reject(new Error("Codex 启动等待超时，请检查客户端状态"));
+    }, 195000);
+    nativeStartupRequests.set(id, { resolve, reject, timer });
+    try {
+      window.chrome.webview.postMessage({ type: "codex-startup-action", id, action: name });
+    } catch (error) {
+      clearTimeout(timer);
+      nativeStartupRequests.delete(id);
+      reject(error);
+    }
+  });
+}
+
 async function action(name, themeId = state.selectedId) {
   const button = name === "apply" ? elements.applyButton
     : name === "pause" ? elements.pauseButton
       : name === "resume" ? elements.resumeButton
-        : name === "start" ? elements.startCodexButton : elements.restoreButton;
+        : name === "start" ? elements.startCodexButton : name === "restart" ? elements.restartCodexButton : elements.restoreButton;
   const label = name === "apply" ? "正在应用主题"
     : name === "pause" ? "正在暂停皮肤"
       : name === "resume" ? "正在继续显示"
-        : name === "start" ? "正在启动并验证 Codex" : "正在恢复官方外观";
+        : name === "start" ? "正在启动并验证 Codex" : name === "restart" ? "正在重启 Codex" : "正在恢复官方外观";
   setBusy(true, label, button);
   try {
-    const result = await api("/api/action", { method: "POST", body: JSON.stringify({ action: name, themeId }) });
+    const result = window.chrome?.webview && ["start", "restart"].includes(name)
+      ? await requestNativeStartup(name)
+      : await api("/api/action", { method: "POST", body: JSON.stringify({ action: name, themeId }) });
     toast(result.message || "操作已完成");
     const current = state.selectedId;
     // The native action is the operation being tracked.  A bootstrap refresh
     // is only a best-effort UI sync; it must not keep a completed start/apply
     // button in the loading state when the status endpoint is slow.
     setBusy(false);
-    await refresh(current);
+    try {
+      await refresh(current);
+    } catch {
+      toast("操作已完成，但控制中心状态刷新失败；请重新连接查看当前状态", true);
+    }
   } catch (error) {
     toast(error.message, true);
   } finally {
@@ -1287,6 +1353,7 @@ elements.applyButton.addEventListener("click", applySelectedTheme);
 elements.pauseButton.addEventListener("click", () => action("pause"));
 elements.resumeButton.addEventListener("click", () => action("resume"));
 elements.startCodexButton.addEventListener("click", () => action("start", null));
+elements.restartCodexButton.addEventListener("click", () => action("restart", null));
 elements.restoreButton.addEventListener("click", () => action("restore", null));
 elements.resetButton.addEventListener("click", resetDraft);
 elements.newThemeButton.addEventListener("click", openNewThemeDialog);

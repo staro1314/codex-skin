@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)]
-  [ValidateSet('apply', 'pause', 'resume', 'start', 'restore')]
+  [ValidateSet('apply', 'pause', 'resume', 'start', 'restart', 'reconnect', 'restore')]
   [string]$Action,
 
   [Parameter(Mandatory = $true)]
@@ -23,14 +23,48 @@ $ErrorActionPreference = 'Stop'
 $StateRoot = [System.IO.Path]::GetFullPath($StateRoot)
 $paths = Get-DreamSkinThemePaths -StateRoot $StateRoot
 
-if ($Action -in @('start', 'restore')) {
-  $scriptName = if ($Action -eq 'start') { 'start-dream-skin.ps1' } else { 'restore-dream-skin.ps1' }
+function Invoke-DreamSkinReconnect {
+  param([string]$StateRoot, [object]$Paths)
+  # Background recovery never starts or restarts Codex. It can only maintain
+  # a running, registered app with an independently verified CDP identity.
+  if ((Test-DreamSkinPaused -StateRoot $StateRoot) -or
+      -not (Test-Path -LiteralPath $Paths.Active -PathType Container)) {
+    return @{ ok = $true; action = 'reconnect'; status = 'inactive'; message = '' }
+  }
+  $state = Read-DreamSkinState -Path (Join-Path $StateRoot 'state.json')
+  if ($null -eq $state -or -not $state.port) {
+    return @{ ok = $true; action = 'reconnect'; status = 'manual-start-required'; message = '' }
+  }
+  $verified = Get-DreamSkinVerifiedCdpIdentityForAnyRegistered -Port ([int]$state.port)
+  if ($null -eq $verified) {
+    return @{ ok = $true; action = 'reconnect'; status = 'manual-start-required'; message = '' }
+  }
+  $watcher = Get-DreamSkinRecordedInjectorProcess -State $state
+  if ($null -ne $watcher -and $state.browserId -ceq $verified.Identity.BrowserId) {
+    # A live watcher already owns this exact browser session. Restarting it
+    # would recreate the theme and video for no user-visible state change.
+    return @{ ok = $true; action = 'reconnect'; status = 'already-connected'; message = '' }
+  }
+  $script = Join-Path $PSScriptRoot 'start-dream-skin.ps1'
+  $null = & $script -RequireUnpaused -OperationLockTimeoutMilliseconds 0
+  return @{ ok = $true; action = 'reconnect'; status = 'connected'; message = '' }
+}
+
+if ($Action -eq 'reconnect') {
+  Invoke-DreamSkinReconnect -StateRoot $StateRoot -Paths $paths | ConvertTo-Json -Compress
+  exit 0
+}
+
+if ($Action -in @('start', 'restart', 'restore')) {
+  $scriptName = if ($Action -in @('start', 'restart')) { 'start-dream-skin.ps1' } else { 'restore-dream-skin.ps1' }
   $script = Join-Path $PSScriptRoot $scriptName
   if (-not (Test-Path -LiteralPath $script -PathType Leaf)) {
     throw "The verified Codex $Action script is missing."
   }
   $scriptOutput = @()
-  if ($Action -eq 'start') {
+  if ($Action -eq 'restart') {
+    $scriptOutput = @(& $script -RestartExisting -ForceRestart 2>&1)
+  } elseif ($Action -eq 'start') {
     # The native button is the explicit restart authorization. Do not wait on
     # a hidden WScript confirmation dialog owned by the background service.
     $scriptOutput = @(& $script -RestartExisting 2>&1)
@@ -40,6 +74,8 @@ if ($Action -in @('start', 'restore')) {
   $cancelled = [bool]($scriptOutput | Where-Object { "$($_)" -match 'cancelled' })
   if ($cancelled) {
     $message = 'Operation cancelled; Codex was not changed.'
+  } elseif ($Action -eq 'restart') {
+    $message = 'Codex restarted and the active theme was rendered.'
   } elseif ($Action -eq 'start') {
     $message = 'Codex started and the active theme was rendered.'
   } else {

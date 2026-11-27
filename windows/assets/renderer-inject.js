@@ -1,6 +1,6 @@
 // Canonical cross-platform renderer. Run tools/sync-runtime-assets.mjs after editing.
 ((cssText, artDataUrl, themeConfig) => {
-  const SELECTOR_CONTRACT = {"schema":"codex-dream-skin-selectors/1","selectors":[{"key":"profile-menu-trigger","selector":"button[aria-label='打开个人资料菜单'], button[aria-label='Open profile menu']","tier":"L2","scope":"all","required":false},{"key":"shell-main","selector":"main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"])","tier":"L1","scope":"all","required":true},{"key":"left-panel","selector":"aside:is(.app-shell-left-panel, [class~=\"bg-token-main-surface-primary\"])","tier":"L1","scope":"all","required":true},{"key":"floating-left-panel","selector":"aside[data-testid=\"app-shell-floating-left-panel\"]","tier":"L2","scope":"overlay","required":false},{"key":"floating-sidebar-surface","selector":"aside.app-shell-left-panel .sidebar-navigation > .sidebar-navigation","tier":"L2","scope":"overlay","required":false},{"key":"utility-side-panel","selector":"div[class~=\"absolute\"][class~=\"top-0\"][class~=\"bottom-0\"][class~=\"left-0\"][class~=\"min-w-0\"][class~=\"border-l\"][class~=\"border-default\"]:has([data-app-shell-tabs=\"true\"]):has([data-app-shell-tab-panel-controller=\"right\"]):not(:has([data-app-shell-tab-panel-controller=\"bottom\"]))","tier":"L2","scope":"overlay","required":false},{"key":"browser-sidebar-webview","selector":"[data-browser-sidebar-webview]","tier":"L2","scope":"overlay","required":false},{"key":"browser-start-page","selector":"[data-app-shell-tab-panel-controller=\"right\"] [class~=\"bg-surface-canvas\"]","tier":"L2","scope":"overlay","required":false},{"key":"browser-toolbar","selector":"[data-app-shell-tab-panel-controller=\"right\"] [class~=\"h-12\"][class~=\"border-b\"][class~=\"bg-surface\"]","tier":"L2","scope":"overlay","required":false},{"key":"question-request-card","selector":"[class~=\"@container/request-card\"]","tier":"L2","scope":"overlay","required":false},{"key":"bottom-panel","selector":"div[class~=\"absolute\"][class~=\"inset-x-0\"][class~=\"top-0\"][class~=\"min-h-0\"][class~=\"border-t\"][class~=\"border-default\"]:has([data-app-shell-tabs=\"true\"]):has([data-app-shell-tab-panel-controller=\"bottom\"])","tier":"L2","scope":"overlay","required":false},{"key":"header-tint","selector":"header:is(.app-header-tint, [data-app-shell-header-edge-scroll], [class*=\"_Header_\"])","tier":"L1","scope":"all","required":true},{"key":"main-content-top-fade","selector":":is(.app-shell-main-content-top-fade, [data-app-shell-main-content-top-fade][aria-hidden=\"true\"], [class*=\"_MainContentTopFade_\"])","tier":"L2","scope":"all","required":false},{"key":"home-icon","selector":"[data-testid=\"home-icon\"]","tier":"L1","scope":"home","required":true},{"key":"home-route","selector":"[role=\"main\"]:has([data-testid=\"home-icon\"])","tier":"L1","scope":"home","required":true},{"key":"home-route-css","selector":"[role=\"main\"]","tier":"L1","scope":"home","required":true},{"key":"home-banners","selector":".home-banners","tier":"L2","scope":"home","required":false},{"key":"composer-chrome","selector":":is(.composer-surface-chrome, [class*=\"_ComposerLayoutRoot_\"])","tier":"L2","scope":"home+thread","required":false},{"key":"composer-toolbar","selector":":is(.composer-surface-chrome [class*=\"_footer_\"], [class*=\"_ComposerLayoutRoot_\"] [class*=\"_ComposerLayoutFooter_\"])","tier":"L2","scope":"home+thread","required":false},{"key":"home-utility","selector":"[class*=\"_homeUtilityBar_\"]","tier":"L2","scope":"home","required":false},{"key":"game-source","selector":"[data-feature=\"game-source\"]","tier":"L2","scope":"home","required":false},{"key":"home-suggestions","selector":".group\\/home-suggestions","tier":"L2","scope":"home","required":false},{"key":"project-selector","selector":".group\\/project-selector","tier":"L2","scope":"home config","required":false},{"key":"markdown","selector":"[class*=\"_markdown\"]","tier":"L2","scope":"thread","required":false},{"key":"thread-surface","selector":".thread-scroll-container","tier":"L2","scope":"thread","required":false},{"key":"message","selector":":is([data-message-author-role], [data-local-conversation-user-anchor], [data-local-conversation-final-assistant])","tier":"L2","scope":"thread","required":false},{"key":"settings-panel","selector":"[data-settings-panel-slug=\"general-settings\"]","tier":"L2","scope":"settings","required":false},{"key":"settings-page","selector":"main[class*=\"_MainContentSurface_\"] div[class~=\"electron:bg-surface\"][class~=\"windows:rounded-tl-lg\"]","tier":"L2","scope":"settings","required":false},{"key":"appearance-radio","selector":"input[name=\"appearance-theme\"]","tier":"L2","scope":"settings","required":false},{"key":"overlay-menu","selector":"[role=\"menu\"]","tier":"L2","scope":"overlay","required":false},{"key":"overlay-dialog","selector":"[role=\"dialog\"]","tier":"L2","scope":"overlay","required":false},{"key":"overlay-popper","selector":"[data-radix-popper-content-wrapper]","tier":"L2","scope":"overlay","required":false},{"key":"environment-info-popover","selector":"div[class~=\"bg-surface-elevated-secondary\"][class~=\"rounded-3xl\"]:has(> [class~=\"overflow-y-auto\"])","tier":"L2","scope":"overlay","required":false}],"stableTestids":["app-shell-header-context-menu-surface","home-icon","theme-preview"]};
+  const SELECTOR_CONTRACT = {"schema":"codex-dream-skin-selectors/1","selectors":[{"key":"profile-menu-trigger","selector":"button[aria-label='打开个人资料菜单'], button[aria-label='Open profile menu']","tier":"L2","scope":"all","required":false},{"key":"shell-main","selector":"main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"])","tier":"L1","scope":"all","required":true},{"key":"left-panel","selector":":is(aside:is(.app-shell-left-panel, [class~=\"bg-token-main-surface-primary\"]), [data-app-shell-page-sidebar=\"true\"])","tier":"L1","scope":"all","required":true},{"key":"leading-sidebar","selector":"[data-app-shell-leading-sidebar]","tier":"L2","scope":"all","required":false},{"key":"floating-left-panel","selector":":is(aside[data-testid=\"app-shell-floating-left-panel\"], [data-pip-obstacle=\"app-shell-floating-left-panel\"])","tier":"L2","scope":"overlay","required":false},{"key":"floating-sidebar-surface","selector":"aside.app-shell-left-panel .sidebar-navigation > .sidebar-navigation","tier":"L2","scope":"overlay","required":false},{"key":"utility-side-panel","selector":":is(div[class~=\"absolute\"][class~=\"top-0\"][class~=\"bottom-0\"][class~=\"left-0\"][class~=\"min-w-0\"][class~=\"border-l\"][class~=\"border-default\"], div[class~=\"relative\"][class~=\"flex\"][class~=\"h-full\"][class~=\"shrink-0\"][class~=\"border-l\"][class~=\"border-default\"]):has([data-app-shell-tabs=\"true\"]):has([data-app-shell-tab-panel-controller=\"right\"]):not(:has([data-app-shell-tab-panel-controller=\"bottom\"]))","tier":"L2","scope":"overlay","required":false},{"key":"trailing-sidebar","selector":"[data-app-shell-trailing-sidebar]","tier":"L2","scope":"thread","required":false},{"key":"browser-sidebar-webview","selector":"[data-browser-sidebar-webview]","tier":"L2","scope":"overlay","required":false},{"key":"browser-start-page","selector":"[data-app-shell-tab-panel-controller=\"right\"] [class~=\"bg-surface-canvas\"]","tier":"L2","scope":"overlay","required":false},{"key":"browser-toolbar","selector":"[data-app-shell-tab-panel-controller=\"right\"] [class~=\"h-12\"][class~=\"border-b\"][class~=\"bg-surface\"]","tier":"L2","scope":"overlay","required":false},{"key":"question-request-card","selector":"[class~=\"@container/request-card\"]","tier":"L2","scope":"overlay","required":false},{"key":"bottom-panel","selector":"div[class~=\"absolute\"][class~=\"inset-x-0\"][class~=\"top-0\"][class~=\"min-h-0\"][class~=\"border-t\"][class~=\"border-default\"]:has([data-app-shell-tabs=\"true\"]):has([data-app-shell-tab-panel-controller=\"bottom\"])","tier":"L2","scope":"overlay","required":false},{"key":"header-tint","selector":"header:is(.app-header-tint, [data-app-shell-titlebar], [data-app-shell-header-edge-scroll], [class*=\"_Header_\"])","tier":"L1","scope":"all","required":true},{"key":"unified-tab-strip","selector":"[data-app-shell-unified-tab-strip]","tier":"L2","scope":"all","required":false},{"key":"main-content-top-fade","selector":":is(.app-shell-main-content-top-fade, [data-app-shell-main-content-top-fade][aria-hidden=\"true\"], [class*=\"_MainContentTopFade_\"])","tier":"L2","scope":"all","required":false},{"key":"home-icon","selector":"[data-testid=\"home-icon\"]","tier":"L1","scope":"home","required":true},{"key":"home-route","selector":"[role=\"main\"]:has([data-testid=\"home-icon\"])","tier":"L1","scope":"home","required":true},{"key":"home-route-css","selector":"[role=\"main\"]","tier":"L1","scope":"home","required":true},{"key":"home-banners","selector":".home-banners","tier":"L2","scope":"home","required":false},{"key":"composer-chrome","selector":":is(.composer-surface-chrome, [data-codex-composer-root], [class*=\"ComposerLayoutRoot-\"], [class*=\"_ComposerLayoutRoot_\"])","tier":"L2","scope":"home+thread","required":false},{"key":"composer-toolbar","selector":":is(.composer-surface-chrome [class*=\"_footer_\"], [class*=\"_ComposerLayoutRoot_\"] [class*=\"_ComposerLayoutFooter_\"], [data-codex-composer-root] [data-composer-trailing-controls], [class*=\"ComposerLayoutRoot-\"] [class*=\"ComposerLayoutFooter-\"])","tier":"L2","scope":"home+thread","required":false},{"key":"home-utility","selector":"[class*=\"_homeUtilityBar_\"]","tier":"L2","scope":"home","required":false},{"key":"game-source","selector":"[data-feature=\"game-source\"]","tier":"L2","scope":"home","required":false},{"key":"home-suggestions","selector":".group\\/home-suggestions","tier":"L2","scope":"home","required":false},{"key":"project-selector","selector":".group\\/project-selector","tier":"L2","scope":"home config","required":false},{"key":"markdown","selector":"[class*=\"_markdown\"]","tier":"L2","scope":"thread","required":false},{"key":"thread-surface","selector":".thread-scroll-container","tier":"L2","scope":"thread","required":false},{"key":"message","selector":":is([data-message-author-role], [data-local-conversation-user-anchor], [data-local-conversation-final-assistant])","tier":"L2","scope":"thread","required":false},{"key":"settings-panel","selector":"[data-settings-panel-slug=\"general-settings\"]","tier":"L2","scope":"settings","required":false},{"key":"settings-page","selector":"main:is([data-app-shell-main-surface], .main-surface, [class*=\"_MainContentSurface_\"]) div[class~=\"electron:bg-surface\"][class~=\"windows:rounded-tl-lg\"]","tier":"L2","scope":"settings","required":false},{"key":"appearance-radio","selector":"input[name=\"appearance-theme\"]","tier":"L2","scope":"settings","required":false},{"key":"overlay-menu","selector":"[role=\"menu\"]","tier":"L2","scope":"overlay","required":false},{"key":"overlay-dialog","selector":"[role=\"dialog\"]","tier":"L2","scope":"overlay","required":false},{"key":"overlay-popper","selector":"[data-radix-popper-content-wrapper]","tier":"L2","scope":"overlay","required":false},{"key":"environment-info-popover","selector":"div[class~=\"bg-surface-elevated-secondary\"][class~=\"rounded-3xl\"]:has(> [class~=\"overflow-y-auto\"])","tier":"L2","scope":"overlay","required":false}],"stableTestids":["app-shell-header-context-menu-surface","home-icon","theme-preview"]};
   const STATE_KEY = "__CODEX_DREAM_SKIN_STATE__";
   const VIDEO_SOURCE_KEY = "__CODEX_DREAM_SKIN_VIDEO_SOURCE__";
   const VIDEO_TRANSFER_KEY = "__CODEX_DREAM_SKIN_VIDEO_TRANSFER__";
@@ -82,6 +82,7 @@
     "--ds-window-opacity-browser-content",
     "--ds-window-opacity-composer", "--ds-window-opacity-composer-shell",
     "--ds-window-opacity-composer-editor", "--ds-window-opacity-environment-header",
+    "--ds-window-opacity-nav-rail", "--ds-window-opacity-steering-card", "--ds-window-opacity-change-indicator",
     "--ds-window-opacity-bottom-panel", "--ds-window-opacity-bottom-toolbar",
     "--ds-window-opacity-right-terminal",
     "--ds-window-opacity-question-card",
@@ -223,21 +224,26 @@
       videoNode.preload = videoPerformance === "immersive" ? "auto" : "metadata";
       videoNode.poster = artUrl;
       videoNode.src = videoSourceOverride || VIDEO.src;
-      videoNode.addEventListener?.("error", () => markVideoFallback(root), { once: true });
+      const createdVideo = videoNode;
+      videoNode.addEventListener?.("error", () => {
+        if (videoNode === createdVideo) markVideoFallback(root);
+      }, { once: true });
       (document.body || document.documentElement)?.appendChild?.(videoNode);
     }
     setVideoStyle("display", "block");
     setAttribute(root, "data-dream-media", "video");
-    // Keep the static image as the poster until the first frame is available;
-    // the CSS variable is removed only after the browser accepts playback.
+    // Keep the poster until playback accepts the transferred video source.
     setStyleProperty(root, "--dream-skin-art", "none");
     if (!windowFocused) return;
     try {
-      const playback = videoNode.play?.();
+      const playingVideo = videoNode;
+      const playback = playingVideo.play?.();
       Promise.resolve(playback).then(() => {
-        if (!videoNode || videoFailed || !documentIsVisible() || reducedMotion()) return;
+        if (videoNode !== playingVideo || videoFailed || !documentIsVisible() || reducedMotion()) return;
         setStyleProperty(root, "--dream-skin-art", "none");
-      }).catch(() => markVideoFallback(root));
+      }).catch(() => {
+        if (videoNode === playingVideo) markVideoFallback(root);
+      });
     } catch {
       markVideoFallback(root);
     }
@@ -326,6 +332,9 @@
     composer: 0.10,
     composerShell: 0.10,
     composerEditor: 0.10,
+    navRail: 0.10,
+    steeringCard: 0.56,
+    changeIndicator: 0.56,
     environmentHeader: 0.56,
     bottomPanel: 0.68,
     bottomToolbar: 0.62,
@@ -998,7 +1007,9 @@
       const main = resolvedMainNode();
       for (const input of genericInputNodes()) {
         if (main && !main.contains?.(input)) continue;
-        const layoutRoot = input.closest?.('[class*="_ComposerLayoutRoot_"]');
+        const layoutRoot = input.closest?.(
+          '[data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"]',
+        );
         if (layoutRoot && (!main || main.contains?.(layoutRoot))) return [layoutRoot];
         const owner = input.closest?.(
           '[data-testid*="composer" i], [data-testid*="prompt" i], ' +
@@ -1031,6 +1042,15 @@
     return [menu];
   };
   const utilitySidePanelNodes = () => selectorNodes("utility-side-panel");
+  const trailingSidebarNodes = () => selectorNodes("trailing-sidebar")
+    .filter((node) => {
+      // The shell trailing sidebar can also host the tabbed utility panel.
+      // That inner panel already receives its own opacity marker; avoid
+      // painting both parent and child as separate glass surfaces.
+      const hasUtilityTabs = Boolean(node.querySelector?.('[data-app-shell-tabs="true"]'));
+      const hasRightPanel = Boolean(node.querySelector?.('[data-app-shell-tab-panel-controller="right"]'));
+      return !(hasUtilityTabs && hasRightPanel);
+    });
   const browserContentNodes = () => selectorNodes("browser-sidebar-webview")
     .filter((node) => {
       const style = globalThis.getComputedStyle?.(node);
@@ -1104,6 +1124,7 @@
       ...selectorNodes("floating-left-panel"),
       ...fallbackSidebarNodes(),
     ]);
+    addPart(desired, "leading-sidebar", selectorNodes("leading-sidebar"));
     addPart(desired, "floating-sidebar", selectorNodes("floating-sidebar-surface")
       .filter((node) => {
         const rail = node.closest?.("aside.app-shell-left-panel");
@@ -1111,6 +1132,7 @@
         return width !== undefined && width <= 72;
       }));
     addPart(desired, "header", selectorNodes("header-tint"));
+    addPart(desired, "unified-tab-strip", selectorNodes("unified-tab-strip"));
     // Route-specific parts win when a generic shell collapses home and main
     // onto the same element.
     addPart(desired, "home", selectorNodes("home-route"));
@@ -1123,6 +1145,7 @@
     addPart(desired, "dialog", selectorNodes("overlay-dialog"));
     addPart(desired, "profile-menu", profileMenuNodes());
     addPart(desired, "chat-actions-menu", chatActionsMenuNodes());
+    addPart(desired, "trailing-sidebar", trailingSidebarNodes());
     addPart(desired, "utility-side-panel", utilitySidePanelNodes());
     addPart(desired, "browser-content", browserContentNodes());
     addPart(desired, "browser-start-page", selectorNodes("browser-start-page"));
@@ -1554,7 +1577,8 @@
       attributes: true,
       attributeFilter: [
         "aria-controls", "aria-expanded", "aria-hidden", "aria-labelledby", "aria-pressed",
-        "aria-modal", "class", "data-app-shell-main-surface", "data-settings-panel-slug",
+        "aria-modal", "class", "data-app-shell-main-surface", "data-app-shell-leading-sidebar",
+        "data-app-shell-trailing-sidebar", "data-app-shell-unified-tab-strip", "data-settings-panel-slug",
         "data-state", "data-testid", "role",
       ],
       childList: true,

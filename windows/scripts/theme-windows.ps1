@@ -2519,6 +2519,6 @@ function Invoke-DreamSkinLiveApply {
   return [pscustomobject]@{
     Attempted = $true
     Applied = $false
-    Message = '皮肤恢复失败，已保持暂停状态；请重试或点击“启动 / 重新应用 Codex”。'
+    Message = '主题已切换，但即时注入或显示校验未通过；当前暂停状态未更改，请查看诊断后重试。'
   }
 }

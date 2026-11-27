@@ -127,6 +127,9 @@ const WINDOW_OPACITY_KEYS = [
   "composer",
   "composerShell",
   "composerEditor",
+  "navRail",
+  "steeringCard",
+  "changeIndicator",
   "environmentHeader",
   "bottomPanel",
   "bottomToolbar",
@@ -503,7 +506,7 @@ function validateOfficialTheme(value) {
   assertExactKeys(
     theme,
     THEME_REQUIRED,
-    [...THEME_COPY_KEYS, "promoUrl", "appearance", "art", "colors", "video", "stateEffects", "controls"],
+    [...THEME_COPY_KEYS, "promoUrl", "appearance", "art", "colors", "video", "startupAnimation", "stateEffects", "controls"],
     "theme.json",
   );
   if (theme.schemaVersion !== 1) fail("theme.json must use schemaVersion 1");
@@ -512,6 +515,10 @@ function validateOfficialTheme(value) {
   assertString(theme.image, "theme.json.image", { min: 1, max: 32, controls: null });
   if (!BACKGROUND_MEDIA.has(theme.image)) fail("theme.json.image must name one registered background file");
   const video = normalizeThemeVideo(theme.video);
+  if (theme.startupAnimation !== undefined && !["off", "current-video"].includes(theme.startupAnimation)
+    && (typeof theme.startupAnimation !== "string" || !theme.startupAnimation.startsWith("video:"))) {
+    fail("theme.json.startupAnimation must be off, current-video, or video:<id>");
+  }
   if (video && video.poster !== undefined && video.poster !== theme.image) {
     fail("theme.json.video.poster must match theme.json.image");
   }

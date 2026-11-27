@@ -829,3 +829,9 @@ settings scope.baseState = settings
 - 源码热应用截图 `artifacts/window-opacity-visual/utilitySidePanel-1.png`、`utilitySidePanel-0_05.png`、`browserToolbar-1.png`、`browserToolbar-0_05.png`、`browserContent-1.png`、`browserContent-0_05.png`。最终 Windows 全量测试退出码 0；r10 本地包已构建但尚未安装，不能用热应用截图冒充安装态。热应用意外切到工作区海报主题后，已通过已安装控制中心 `resume` 恢复原视频且确认动态播放和 WebView URL 保持。
 - 用户安装 r10 后，安装引擎 CSS/renderer/selectors 和控制中心 HTML 哈希与本轮源码一致；右侧外壳 marker 实际命中。安装态截图 `artifacts/window-opacity-visual/r10-installed-utilitySidePanel-{1,0_05}.png`、`r10-installed-browserToolbar-{1,0_05}.png` 中外壳和导航栏分别有可见 A/B 差异；`r10-installed-browserContent-{1,0_05}.png` 中 WebView 网页仍完整可读。临时变量已恢复，WebView URL 未变。此处验证的是实际运行态 CSS 链和视觉，不是控制中心保存/应用的 HTTP/UI 闭环。
 - r10 前台双帧 `artifacts/codex-26-1013-r10-installed-browser-video-foreground-{a,b}.png` 显示视频帧变化且右侧真实 MasterGo 网页始终可读；运行态视频 450ms 从 1.275501s→1.738575s，`readyState=4`、未暂停、无错误。另以安装态控制中心真实 API 创建临时主题副本、保存外壳 alpha 0.35 并应用，活动主题 ID/alpha/视频均正确；随后应用原主题并删除临时副本，原主题 fingerprint 与 alpha 不变。此 API 闭环不能冒充控制中心 GUI 按钮点击测试。
+
+## 2026-11-27 26.1120 会话边缘与中途引导
+- 实时CDP确认顶部40px装饰节点：main[data-app-shell-main-surface] 内 aria-hidden=true + pointer-events-none + class包含 --app-shell-content-fade,。仅清background-image。
+- 底部footer- + pointer-events-none + absolute + bottom-0 的before为渐变、after为原生实色底板；同时清背景，不删除容器。
+- 引导卡：data-composer-rail-item、data-composer-rail-placement=above，必须含 aria-label=引导/Steer 按钮；独立 steeringCard alpha（默认.56），不扩大到所有项目上下文rail。
+- 已验证Control Center13/13、Windows renderer、同步检查；安装态完整验收与新包仍待完成。

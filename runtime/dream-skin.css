@@ -319,6 +319,21 @@ html[data-dream-skin="active"][data-dream-media="video"] body {
   background: transparent !important;
 }
 
+/* Native frame tint adds a fixed 50% black gradient on Windows 26.1120.
+   The theme already supplies imageDim and per-surface opacity controls. */
+html[data-dream-skin="active"] [data-app-shell-frame="true"] {
+  background-image: none !important;
+}
+
+/* The native decorative backing spans the rail and frame insets as well as
+   main. It ignores pointer hit testing, so keep its exact semantic boundary
+   instead of changing video stacking or clearing content surfaces. */
+html[data-dream-skin="active"] [data-app-shell-workspace="true"]
+  > [data-app-shell-surface-backing="true"][aria-hidden="true"] {
+  background: transparent !important;
+  background-image: none !important;
+}
+
 html[data-dream-skin="active"][data-dream-media="video"] body > #root {
   position: relative;
   z-index: auto;
@@ -349,6 +364,45 @@ html[data-dream-skin="active"] [data-dream-skin-video] {
 
 /* State effects are bounded theme variables. The edge glow works for image
    and video themes without intercepting or displacing native controls. */
+/* 26.1120 native thread edge fades are decorative, not content containers.
+   Keep the top node and footer geometry intact while clearing their paint. */
+html[data-dream-skin="active"] main[data-app-shell-main-surface]
+  [aria-hidden="true"][class~="pointer-events-none"][class*="--app-shell-content-fade,"] {
+  background-image: none !important;
+}
+
+html[data-dream-skin="active"] main[data-app-shell-main-surface]
+  [class*="footer-"][class~="pointer-events-none"][class~="absolute"][class~="bottom-0"]::before,
+html[data-dream-skin="active"] main[data-app-shell-main-surface]
+  [class*="footer-"][class~="pointer-events-none"][class~="absolute"][class~="bottom-0"]::after {
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* Only the rail card containing the native steering action receives this
+   independent control; project/context rails retain their backgrounds. */
+html[data-dream-skin="active"] [data-composer-rail-item][data-composer-rail-placement="above"]:has(button:is([aria-label="引导"], [aria-label="Steer"])) {
+  background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-steering-card, .56)) !important;
+  background-image: none !important;
+}
+
+html[data-dream-skin="active"] [data-above-composer-portal]
+  [data-in-progress-fixed-content] [class~="w-max"][class~="rounded-3xl"][class~="bg-surface-elevated-secondary"] {
+  background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-change-indicator, .56)) !important;
+}
+
+/* The interactive file-list tooltip is a separate portal from its trigger.
+   Require the file-diff counters so unrelated native tooltips are untouched. */
+html[data-dream-skin="active"] [role="tooltip"][data-interactive="true"]:has(> ul[class~="min-w-64"] [class~="text-codex-git-added"]) {
+  background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-change-indicator, .56)) !important;
+  background-image: none !important;
+}
+
+html[data-dream-skin="active"] __DREAM_SELECTOR_LEFT_PANEL__ nav[data-app-navigation-rail="true"] {
+  background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-nav-rail, .10)) !important;
+  background-image: none !important;
+}
+
 html[data-dream-skin="active"] body::after {
   content: "";
   position: fixed;
@@ -836,6 +890,18 @@ html[data-dream-skin="active"] [data-ds-part="browser-content"]
    currently paint its outer wrapper, tabs root, and scroll body with the same
    opaque bg-surface token. The runtime marks only the visible right tabs
    wrapper; clear nested fills without overriding the browser's own toolbar. */
+/* The 26.1120 shell also hosts a non-tabbed trailing inspector for outputs,
+   background processes, and sources. Reuse the existing right-panel control
+   when the wrapper is not already handled as the tabbed utility panel. */
+html[data-dream-skin="active"] [data-ds-part="trailing-sidebar"] {
+  color: var(--ds-text) !important;
+  background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-utility-side-panel)) !important;
+  background-image: none !important;
+  border-inline-start: 1px solid var(--ds-line) !important;
+  box-shadow: -12px 0 30px rgb(var(--ds-bg-rgb) / .16) !important;
+  backdrop-filter: blur(12px) saturate(106%) !important;
+}
+
 html[data-dream-skin="active"] [data-ds-part="utility-side-panel"] {
   color: var(--ds-text) !important;
   background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-utility-side-panel)) !important;
@@ -1355,11 +1421,11 @@ html[data-dream-skin="active"] __DREAM_SELECTOR_COMPOSER_CHROME__ {
   backdrop-filter: blur(16px) saturate(108%) !important;
 }
 
-/* Codex 26.803 moved the composer root to a hashed CSS-module class and no
-   longer exposes .composer-surface-chrome. Keep the new root on the same
-   transparent glass contract as older builds. */
+/* Codex 26.803 moved the composer root to a CSS-module class and no longer
+   exposes .composer-surface-chrome. Codex 26.1120 adds a stable data marker
+   and changes the module prefix; keep both roots on the same glass contract. */
 html[data-dream-skin="active"] __DREAM_SELECTOR_SHELL_MAIN__
-  [class*="_ComposerLayoutRoot_"] {
+  :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"]) {
   background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-composer-shell)) !important;
   backdrop-filter: blur(16px) saturate(108%) !important;
 }
@@ -1679,7 +1745,7 @@ html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-
    outer shell translucent with only a restrained highlight edge. */
 html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]:has(__DREAM_SELECTOR_SHELL_MAIN__):not(:has(__DREAM_SELECTOR_SHELL_MAIN__ __DREAM_SELECTOR_HOME_ROUTE_CSS__))
   __DREAM_SELECTOR_SHELL_MAIN__:not(:has(__DREAM_SELECTOR_HOME_ROUTE_CSS__))
-  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [class*="_ComposerLayoutRoot_"]) {
+  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])) {
   background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-composer-shell)) !important;
   border: 0 !important;
   box-shadow:
@@ -1720,19 +1786,19 @@ html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-
   box-shadow: none !important;
 }
 
-/* Codex 26.818 keeps the bottom sticky gradient and the CSS-module composer
-   as siblings instead of nesting the input inside the sticky host. The old
-   textbox gate therefore cannot match this current DOM. Scope the cleanup to
-   a task thread that actually owns the composer, and clear only the two
-   confirmed from-surface gradients. */
+/* Codex 26.1120 keeps the bottom sticky gradient and the CSS-module composer
+   as siblings instead of nesting the input inside the sticky host. Its
+   ComposerLayoutRoot-* class is versioned; retain the prior module selector
+   as a fallback. Scope cleanup to a task thread that owns the composer, and
+   clear only the two confirmed from-surface gradients. */
 html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]
   __DREAM_SELECTOR_SHELL_MAIN__:not(:has(__DREAM_SELECTOR_HOME_ROUTE_CSS__))
-  .thread-scroll-container:has([data-ds-part="composer"], [class*="_ComposerLayoutRoot_"])
+  .thread-scroll-container:has([data-ds-part="composer"], :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"]))
   .sticky [class~="pointer-events-none"][class~="absolute"][class~="bg-gradient-to-t"][class~="from-surface"],
 html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]
   __DREAM_SELECTOR_SHELL_MAIN__:not(:has(__DREAM_SELECTOR_HOME_ROUTE_CSS__))
-  .thread-scroll-container:has([data-ds-part="composer"], [class*="_ComposerLayoutRoot_"])
-  .min-w-0:has([class*="_ComposerLayoutRoot_"]) [class~="pointer-events-none"][class~="absolute"][class~="bg-gradient-to-t"][class~="from-surface"] {
+  .thread-scroll-container:has([data-ds-part="composer"], :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"]))
+  .min-w-0:has(:is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])) [class~="pointer-events-none"][class~="absolute"][class~="bg-gradient-to-t"][class~="from-surface"] {
   display: none !important;
   background: none !important;
   background-image: none !important;
@@ -1746,11 +1812,11 @@ html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-
    controls the visible input, without touching the editable surface or cards. */
 html[data-dream-skin="active"][data-dream-media="video"]
   __DREAM_SELECTOR_SHELL_MAIN__
-  .thread-scroll-container:has([class*="_ComposerLayoutRoot_"], [data-codex-approval-surface])
+  .thread-scroll-container:has(:is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"]), [data-codex-approval-surface])
   [data-thread-scroll-footer="true"] > [aria-hidden="true"][class*="_background_"][class*="_surface_"],
 html[data-dream-skin="active"][data-dream-media="video"]
   __DREAM_SELECTOR_SHELL_MAIN__
-  .thread-scroll-container:has([class*="_ComposerLayoutRoot_"], [data-codex-approval-surface])
+  .thread-scroll-container:has(:is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"]), [data-codex-approval-surface])
   .sticky > [aria-hidden="true"][class*="_background_"][class*="_fade_"] {
   background: transparent !important;
   background-image: none !important;
@@ -1768,7 +1834,7 @@ html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-
 html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]
   __DREAM_SELECTOR_SHELL_MAIN__:not(:has(__DREAM_SELECTOR_HOME_ROUTE_CSS__))
   .thread-scroll-container:has([data-codex-approval-surface])
-  .min-w-0:has([class*="_ComposerLayoutRoot_"]) [class~="pointer-events-none"][class~="absolute"][class~="bg-gradient-to-t"][class~="from-surface"] {
+  .min-w-0:has(:is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])) [class~="pointer-events-none"][class~="absolute"][class~="bg-gradient-to-t"][class~="from-surface"] {
   display: none !important;
   background: none !important;
   background-image: none !important;
@@ -1894,11 +1960,11 @@ html[data-dream-skin="active"][data-dream-controls="custom"] [data-ds-part="dial
    bottom panel. Keep its alpha independently adjustable while retaining the
    existing border, radius, highlight, and approval-state isolation. */
 html[data-dream-skin="active"]
-  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], [class*="_ComposerLayoutRoot_"]) {
+  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])) {
   background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-composer-shell)) !important;
 }
 
-html[data-dream-skin="active"] [class*="_ComposerLayoutInput_"] {
+html[data-dream-skin="active"] :is([class*="ComposerLayoutInput-"], [class*="_ComposerLayoutInput_"]) {
   background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-composer-editor)) !important;
 }
 
@@ -1906,7 +1972,7 @@ html[data-dream-skin="active"] [class*="_ComposerLayoutInput_"] {
    though the outer shell and editor already consume their opacity controls.
    Remove only that redundant fill; the shell and editor remain independent. */
 html[data-dream-skin="active"]
-  [class~="group/home-composer-layout"] [class*="_ComposerLayoutRoot_"] > [class*="_ComposerLayoutBody_"] {
+  [class~="group/home-composer-layout"] :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"]) > :is([class*="ComposerLayoutBody-"], [class*="_ComposerLayoutBody_"]) {
   background: transparent !important;
   background-image: none !important;
 }
@@ -1927,12 +1993,12 @@ html[data-dream-skin="active"]
    inner editor controls. */
 html[data-dream-skin="active"]
   [class~="app-theme"][class~="electron-dark"]
-  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], [class*="_ComposerLayoutRoot_"]) {
+  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])) {
   background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-composer-shell)) !important;
 }
 
 html[data-dream-skin="active"]
-  [class~="app-theme"][class~="electron-dark"] [class*="_ComposerLayoutInput_"] {
+  [class~="app-theme"][class~="electron-dark"] :is([class*="ComposerLayoutInput-"], [class*="_ComposerLayoutInput_"]) {
   background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-composer-editor)) !important;
 }
 
@@ -1940,7 +2006,7 @@ html[data-dream-skin="active"]
    Keep the editor control explicit on this exact route so it cannot inherit
    the general surface opacity from the composer shell. */
 html[data-dream-skin="active"][data-dream-controls="custom"][data-dream-art-wide="true"]
-  [class~="app-theme"][class~="electron-dark"] [class*="_ComposerLayoutInput_"] {
+  [class~="app-theme"][class~="electron-dark"] :is([class*="ComposerLayoutInput-"], [class*="_ComposerLayoutInput_"]) {
   background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-composer-editor)) !important;
   background-color: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-composer-editor)) !important;
   background-image: none !important;
@@ -1980,7 +2046,7 @@ html[data-dream-skin="active"] [data-codex-approval-surface]::after {
    leaving a full-width black band around the card. The approval marker is a
    precise replacement gate; it must not broaden to every sticky surface. */
 html[data-dream-skin="active"]
-  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], [class*="_ComposerLayoutRoot_"]):has([data-codex-approval-surface]),
+  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])):has([data-codex-approval-surface]),
 html[data-dream-skin="active"] .sticky:has([data-codex-approval-surface]) {
   background: transparent !important;
   background-image: none !important;
@@ -1989,9 +2055,9 @@ html[data-dream-skin="active"] .sticky:has([data-codex-approval-surface]) {
 }
 
 html[data-dream-skin="active"]
-  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], [class*="_ComposerLayoutRoot_"]):has([data-codex-approval-surface])::before,
+  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])):has([data-codex-approval-surface])::before,
 html[data-dream-skin="active"]
-  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], [class*="_ComposerLayoutRoot_"]):has([data-codex-approval-surface])::after,
+  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])):has([data-codex-approval-surface])::after,
 html[data-dream-skin="active"] .sticky:has([data-codex-approval-surface])::before,
 html[data-dream-skin="active"] .sticky:has([data-codex-approval-surface])::after {
   content: none !important;
@@ -2015,7 +2081,7 @@ html[data-dream-skin="active"] .sticky:has([data-codex-approval-surface])
    exception outranks only the existing composer surface rule. */
 html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]:has(__DREAM_SELECTOR_SHELL_MAIN__):not(:has(__DREAM_SELECTOR_SHELL_MAIN__ __DREAM_SELECTOR_HOME_ROUTE_CSS__))
   __DREAM_SELECTOR_SHELL_MAIN__:not(:has(__DREAM_SELECTOR_HOME_ROUTE_CSS__))
-  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], [class*="_ComposerLayoutRoot_"]):has([data-codex-approval-surface]),
+  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])):has([data-codex-approval-surface]),
 html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]:has(__DREAM_SELECTOR_SHELL_MAIN__):not(:has(__DREAM_SELECTOR_SHELL_MAIN__ __DREAM_SELECTOR_HOME_ROUTE_CSS__))
   __DREAM_SELECTOR_SHELL_MAIN__:not(:has(__DREAM_SELECTOR_HOME_ROUTE_CSS__))
   .sticky:has([data-codex-approval-surface]) {
@@ -2027,10 +2093,10 @@ html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-
 
 html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]:has(__DREAM_SELECTOR_SHELL_MAIN__):not(:has(__DREAM_SELECTOR_SHELL_MAIN__ __DREAM_SELECTOR_HOME_ROUTE_CSS__))
   __DREAM_SELECTOR_SHELL_MAIN__:not(:has(__DREAM_SELECTOR_HOME_ROUTE_CSS__))
-  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], [class*="_ComposerLayoutRoot_"]):has([data-codex-approval-surface])::before,
+  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])):has([data-codex-approval-surface])::before,
 html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]:has(__DREAM_SELECTOR_SHELL_MAIN__):not(:has(__DREAM_SELECTOR_SHELL_MAIN__ __DREAM_SELECTOR_HOME_ROUTE_CSS__))
   __DREAM_SELECTOR_SHELL_MAIN__:not(:has(__DREAM_SELECTOR_HOME_ROUTE_CSS__))
-  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], [class*="_ComposerLayoutRoot_"]):has([data-codex-approval-surface])::after,
+  :is(__DREAM_SELECTOR_COMPOSER_CHROME__, [data-ds-part="composer"], :is([data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])):has([data-codex-approval-surface])::after,
 html[data-dream-skin="active"]:is([data-dream-task-mode="ambient"], [data-dream-art-task-mode="ambient"], [data-dream-task-mode="banner"], [data-dream-art-task-mode="banner"])[data-dream-art-wide="true"]:has(__DREAM_SELECTOR_SHELL_MAIN__):not(:has(__DREAM_SELECTOR_SHELL_MAIN__ __DREAM_SELECTOR_HOME_ROUTE_CSS__))
   __DREAM_SELECTOR_SHELL_MAIN__:not(:has(__DREAM_SELECTOR_HOME_ROUTE_CSS__))
   .sticky:has([data-codex-approval-surface])::before,
@@ -2092,6 +2158,30 @@ html[data-dream-skin="active"] [data-ds-part="sidebar"] {
   background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-sidebar)) !important;
   background-image: none !important;
   backdrop-filter: none !important;
+}
+
+/* Codex 26.1120 adds a separate shell-leading rail before the project/session
+   sidebar. Keep it on the existing sidebar opacity control and let the theme
+   artwork show through without changing the rail's native hit targets. */
+html[data-dream-skin="active"] [data-ds-part="leading-sidebar"] {
+  color: var(--ds-text) !important;
+  background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-sidebar)) !important;
+  background-image: none !important;
+  border-inline-end: 1px solid var(--ds-line) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(10px) saturate(106%) !important;
+}
+
+/* The integrated multi-chat strip is a separate 26.1120 shell node. Keep its
+   native tabs and drag regions intact while giving the row the same restrained
+   glass tint as the main workspace. */
+html[data-dream-skin="active"] [data-ds-part="unified-tab-strip"] {
+  color: var(--ds-text) !important;
+  background: rgb(var(--ds-panel-rgb) / var(--ds-window-opacity-main-surface)) !important;
+  background-image: none !important;
+  border-bottom-color: var(--ds-line) !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(12px) saturate(106%) !important;
 }
 
 /* The collapsed rail and its hover-open navigation are separate Codex 26.1013

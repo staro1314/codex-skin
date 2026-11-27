@@ -133,7 +133,8 @@ function makeFixture({
         "generic-composer", partFixtures.main, new Map(), lateComposer ? [] : [composerSelector],
       );
       if (nestedComposerEditor) {
-        partFixtures.composer.addMatch('[class*="_ComposerLayoutRoot_"]');
+        partFixtures.composer.addMatch('[class*="ComposerLayoutRoot-"]');
+        partFixtures.composer.addMatch('[data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"]');
         partFixtures.editor = makeDomNode("generic-composer-editor", partFixtures.composer,
           new Map(), [composerSelector]);
       }
@@ -193,7 +194,7 @@ function makeFixture({
       );
       register("[data-codex-state]", signalNode);
     }
-    register('aside:is(.app-shell-left-panel, [class~="bg-token-main-surface-primary"])', partFixtures.sidebar);
+    register(':is(aside:is(.app-shell-left-panel, [class~="bg-token-main-surface-primary"]), [data-app-shell-page-sidebar="true"])', partFixtures.sidebar);
     if (floatingSidebar) {
       const selector = 'aside.app-shell-left-panel .sidebar-navigation > .sidebar-navigation';
       partFixtures.sidebar.addMatch('aside.app-shell-left-panel');
@@ -202,17 +203,17 @@ function makeFixture({
       register(selector, partFixtures.floatingSidebar);
     }
     if (floatingLeftPanel) {
-      const floatingLeftPanelSelector = 'aside[data-testid="app-shell-floating-left-panel"]';
+      const floatingLeftPanelSelector = ':is(aside[data-testid="app-shell-floating-left-panel"], [data-pip-obstacle="app-shell-floating-left-panel"])';
       partFixtures.floatingLeftPanel = makeDomNode(
         "floating-left-panel",
         body,
-        new Map([["data-testid", "app-shell-floating-left-panel"]]),
+        new Map([["data-pip-obstacle", "app-shell-floating-left-panel"]]),
         [floatingLeftPanelSelector],
       );
       register(floatingLeftPanelSelector, partFixtures.floatingLeftPanel);
     }
     register("main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"])", partFixtures.main);
-    register("header:is(.app-header-tint, [data-app-shell-header-edge-scroll], [class*=\"_Header_\"])", partFixtures.header);
+    register("header:is(.app-header-tint, [data-app-shell-titlebar], [data-app-shell-header-edge-scroll], [class*=\"_Header_\"])", partFixtures.header);
     if (!threadRoute) {
       register('[data-testid="home-icon"]', partFixtures.homeIcon);
       register('[data-feature="game-source"]', partFixtures.homeHero);
@@ -228,8 +229,8 @@ function makeFixture({
       register(messageSelector, partFixtures.userMessage);
       register(messageSelector, partFixtures.assistantMessage);
     }
-    register(':is(.composer-surface-chrome, [class*="_ComposerLayoutRoot_"])', partFixtures.composer);
-    register(':is(.composer-surface-chrome [class*="_footer_"], [class*="_ComposerLayoutRoot_"] [class*="_ComposerLayoutFooter_"])', partFixtures.composerToolbar);
+    register(':is(.composer-surface-chrome, [data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"])', partFixtures.composer);
+    register(':is(.composer-surface-chrome [class*="_footer_"], [class*="_ComposerLayoutRoot_"] [class*="_ComposerLayoutFooter_"], [data-codex-composer-root] [data-composer-trailing-controls], [class*="ComposerLayoutRoot-"] [class*="ComposerLayoutFooter-"])', partFixtures.composerToolbar);
     if (profileMenu) {
       const triggerSelector = "button[aria-label='打开个人资料菜单'], button[aria-label='Open profile menu']";
       const triggerId = "profile-menu-trigger";
@@ -293,8 +294,10 @@ function makeFixture({
       register("button", trigger);
       register(triggerSelector, trigger);
       const utilitySelector =
-        'div[class~="absolute"][class~="top-0"][class~="bottom-0"][class~="left-0"]' +
-        '[class~="min-w-0"][class~="border-l"][class~="border-default"]' +
+        ':is(div[class~="absolute"][class~="top-0"][class~="bottom-0"][class~="left-0"]' +
+        '[class~="min-w-0"][class~="border-l"][class~="border-default"], ' +
+        'div[class~="relative"][class~="flex"][class~="h-full"][class~="shrink-0"]' +
+        '[class~="border-l"][class~="border-default"])' +
         ':has([data-app-shell-tabs="true"]):has([data-app-shell-tab-panel-controller="right"])' +
         ':not(:has([data-app-shell-tab-panel-controller="bottom"]))';
       partFixtures.utilitySidePanel = makeDomNode(
@@ -368,8 +371,8 @@ function makeFixture({
   }
   if (settingsPage) {
     const settingsPageSelector =
-      'main[class*="_MainContentSurface_"] div[class~="electron:bg-surface"]' +
-      '[class~="windows:rounded-tl-lg"]';
+      'main:is([data-app-shell-main-surface], .main-surface, [class*="_MainContentSurface_"]) ' +
+      'div[class~="electron:bg-surface"][class~="windows:rounded-tl-lg"]';
     partFixtures.settingsPage = makeDomNode(
       "settings-page",
       body,
@@ -597,11 +600,11 @@ export async function runRendererRuntimeTest(assetRoot) {
     "Legacy hero flex must not size Codex 26.1013 display:contents nodes.");
   assert.match(css, /\[role="main"\]:has\(\[data-testid="home-icon"\]\) > div:first-child:not\(\[class~="group\/home-composer-layout"\]\) > div:first-child > div:first-child\s*\{[^}]*min-height:\s*248px !important/s,
     "Legacy compact hero must not stretch the 26.1013 home-takeover and clip New Chat input.");
-  assert.match(css, /\[class~="group\/home-composer-layout"\] \[class\*="_ComposerLayoutRoot_"\] > \[class\*="_ComposerLayoutBody_"\]\s*\{\s*background:\s*transparent !important;\s*background-image:\s*none !important;/,
-    "The 26.1013 New Chat composer body must not cover its shell opacity with an opaque native fill.");
+  assert.match(css, /\[class~="group\/home-composer-layout"\] :is\(\[data-codex-composer-root\], \[class\*="ComposerLayoutRoot-"\], \[class\*="_ComposerLayoutRoot_"\]\) > :is\(\[class\*="ComposerLayoutBody-"\], \[class\*="_ComposerLayoutBody_"\]\)\s*\{\s*background:\s*transparent !important;\s*background-image:\s*none !important;/,
+    "Codex 26.1120 and legacy New Chat composer bodies must not cover the shell opacity with an opaque native fill.");
   assert.match(css, /\[class~="group\/home-composer-layout"\] \[class\*="_rail_"\]\[class\*="_attached_"\]\s*> \[class\*="_item_"\]\[class~="bg-background-composer-action-bar"\]\s*\{\s*background:\s*rgb\(var\(--ds-panel-rgb\) \/ var\(--ds-window-opacity-composer-shell\)\) !important;/,
     "The New Chat project rail must follow composerShell instead of retaining an opaque native bar.");
-  assert.match(css, /header:is\(\.app-header-tint, \[data-app-shell-header-edge-scroll\], \[class\*=\"_Header_\"\]\)/);
+  assert.match(css, /header:is\(\.app-header-tint, \[data-app-shell-titlebar\], \[data-app-shell-header-edge-scroll\], \[class\*=\"_Header_\"\]\)/);
   assert.match(css, /:is\(\.app-shell-main-content-top-fade, \[data-app-shell-main-content-top-fade\]\[aria-hidden=\"true\"\], \[class\*=\"_MainContentTopFade_\"\]\)/);
   assert.doesNotMatch(css, /\[data-app-shell-main-content-top-fade\](?!\[aria-hidden=\"true\"\])\s*[,)]/,
     "The 26.924 thread container must not be hidden as a decorative fade.");
@@ -644,7 +647,7 @@ export async function runRendererRuntimeTest(assetRoot) {
   assert.doesNotMatch(unscoped, /\[role="main"\]:has\(\[data-testid="home-icon"\]\)/);
   assert.doesNotMatch(unscoped, /\.group\\\/project-selector/);
 
-  assert.match(css, /header:is\(\.app-header-tint, \[data-app-shell-header-edge-scroll\], \[class\*="_Header_"\]\)[\s\S]{0,520}z-index:\s*2\s*!important/,
+  assert.match(css, /header:is\(\.app-header-tint, \[data-app-shell-titlebar\], \[data-app-shell-header-edge-scroll\], \[class\*="_Header_"\]\)[\s\S]{0,520}z-index:\s*2\s*!important/,
     "Native header controls must stay above the skin artwork layer.");
   assert.match(css, /body::after[\s\S]{0,260}z-index:\s*0;/,
     "State glow must remain below native controls.");
@@ -709,13 +712,13 @@ export async function runRendererRuntimeTest(assetRoot) {
     "The approval replacement path must clear the sticky host without changing ordinary input composers.");
   assert.match(css, /\.sticky:has\(\[data-codex-approval-surface\]\)[\s\S]{0,420}\[class~=\"bg-gradient-to-t\"\][\s\S]{0,220}display:\s*none !important;/,
     "The approval replacement path must remove the confirmed sticky gradient child.");
-  assert.match(css, /Codex 26\.818 keeps the bottom sticky gradient[\s\S]*?\.thread-scroll-container:has\(\[data-ds-part=\"composer\"\], \[class\*=\"_ComposerLayoutRoot_\"\]\)[\s\S]*?\.sticky\s+\[class~=\"pointer-events-none\"\]\[class~=\"absolute\"\]\[class~=\"bg-gradient-to-t\"\]\[class~=\"from-surface\"\][\s\S]*?display:\s*none !important;/,
+  assert.match(css, /Codex 26\.1120 keeps the bottom sticky gradient[\s\S]*?\.thread-scroll-container:has\(\[data-ds-part=\"composer\"\], :is\(\[data-codex-composer-root\], \[class\*=\"ComposerLayoutRoot-\"\], \[class\*=\"_ComposerLayoutRoot_\"\]\)\)[\s\S]*?\.sticky\s+\[class~=\"pointer-events-none\"\]\[class~=\"absolute\"\]\[class~=\"bg-gradient-to-t\"\]\[class~=\"from-surface\"\][\s\S]*?display:\s*none !important;/,
     "The current sibling-layout sticky gradient must be removed only when a task thread owns the composer.");
-  assert.match(css, /Codex 26\.818 keeps the bottom sticky gradient[\s\S]*?\.thread-scroll-container:has\(\[data-ds-part=\"composer\"\], \[class\*=\"_ComposerLayoutRoot_\"\]\)[\s\S]*?\.min-w-0:has\(\[class\*=\"_ComposerLayoutRoot_\"\]\)\s+\[class~=\"pointer-events-none\"\]\[class~=\"absolute\"\]\[class~=\"bg-gradient-to-t\"\]\[class~=\"from-surface\"\][\s\S]*?display:\s*none !important;/,
+  assert.match(css, /Codex 26\.1120 keeps the bottom sticky gradient[\s\S]*?\.thread-scroll-container:has\(\[data-ds-part=\"composer\"\], :is\(\[data-codex-composer-root\], \[class\*=\"ComposerLayoutRoot-\"\], \[class\*=\"_ComposerLayoutRoot_\"\]\)\)[\s\S]*?\.min-w-0:has\(:is\(\[data-codex-composer-root\], \[class\*=\"ComposerLayoutRoot-\"\], \[class\*=\"_ComposerLayoutRoot_\"\]\)\)\s+\[class~=\"pointer-events-none\"\]\[class~=\"absolute\"\]\[class~=\"bg-gradient-to-t\"\]\[class~=\"from-surface\"\][\s\S]*?display:\s*none !important;/,
     "The current composer-root gradient must be removed without changing the composer surface itself.");
   assert.match(css, /Approval replaces the textbox[\s\S]*?\.thread-scroll-container:has\(\[data-codex-approval-surface\]\)[\s\S]*?\.sticky\s+\[class~=\"pointer-events-none\"\]\[class~=\"absolute\"\]\[class~=\"bg-gradient-to-t\"\]\[class~=\"from-surface\"\][\s\S]*?display:\s*none !important;/,
     "Approval state must remove the sibling-layout sticky gradient without changing ordinary input composers.");
-  assert.match(css, /Approval replaces the textbox[\s\S]*?\.thread-scroll-container:has\(\[data-codex-approval-surface\]\)[\s\S]*?\.min-w-0:has\(\[class\*="_ComposerLayoutRoot_"\]\)\s+\[class~=\"pointer-events-none\"\]\[class~=\"absolute\"\]\[class~=\"bg-gradient-to-t\"\]\[class~=\"from-surface\"\][\s\S]*?display:\s*none !important;/,
+  assert.match(css, /Approval replaces the textbox[\s\S]*?\.thread-scroll-container:has\(\[data-codex-approval-surface\]\)[\s\S]*?\.min-w-0:has\(:is\(\[data-codex-composer-root\], \[class\*="ComposerLayoutRoot-"\], \[class\*="_ComposerLayoutRoot_"\]\)\)\s+\[class~=\"pointer-events-none\"\]\[class~=\"absolute\"\]\[class~=\"bg-gradient-to-t\"\]\[class~=\"from-surface\"\][\s\S]*?display:\s*none !important;/,
     "Approval state must remove the sibling composer-root gradient without changing the composer surface itself.");
   assert.doesNotMatch(css, /html\[data-dream-skin="active"\] \[data-ds-part="main"\][\s\S]{0,700}text-shadow:/,
     "The main interaction surface must not add a glyph halo or scoped text shadow.");
@@ -749,17 +752,17 @@ export async function runRendererRuntimeTest(assetRoot) {
     "The bottom panel active tab must not restore an opaque native surface.");
   assert.match(css, /\[data-ds-part="bottom-panel"\][\s\S]{0,1800}\[class~="w-max"\]\[class~="bg-surface"\][\s\S]{0,180}background:\s*transparent/,
     "The bottom panel tab controls must remain transparent.");
-  assert.match(css, /\[class\*="_ComposerLayoutRoot_"\][\s\S]{0,260}background:\s*rgb\(var\(--ds-panel-rgb\) \/ var\(--ds-window-opacity-composer-shell\)\)/,
+  assert.match(css, /\[class\*="ComposerLayoutRoot-"\][\s\S]{0,260}background:\s*rgb\(var\(--ds-panel-rgb\) \/ var\(--ds-window-opacity-composer-shell\)\)/,
     "Current Codex composer roots must use their dedicated opacity control.");
   assert.match(css, /Codex 26\.1013 puts two decorative native surface layers[\s\S]{0,900}\[data-thread-scroll-footer="true"\] > \[aria-hidden="true"\]\[class\*="_background_"\]\[class\*="_surface_"\]/,
     "The current thread composer backdrop must be cleared only inside the verified video-thread boundary.");
   assert.match(css, /Codex 26\.1013 puts two decorative native surface layers[\s\S]{0,1250}\.sticky > \[aria-hidden="true"\]\[class\*="_background_"\]\[class\*="_fade_"\][\s\S]{0,100}background-image:\s*none !important/,
     "The current sticky footer fade must not hide the video under the composer.");
-  assert.match(css, /:is\(:is\(\.composer-surface-chrome, \[class\*="_ComposerLayoutRoot_"\]\), \[data-ds-part="composer"\], \[class\*="_ComposerLayoutRoot_"\]\)[\s\S]{0,180}background:\s*rgb\(var\(--ds-panel-rgb\) \/ var\(--ds-window-opacity-composer-shell\)\)/,
+  assert.match(css, /\[data-codex-composer-root\][\s\S]{0,260}background:\s*rgb\(var\(--ds-panel-rgb\) \/ var\(--ds-window-opacity-composer-shell\)\)/,
     "The bottom composer must consume its dedicated window-opacity variable.");
-  assert.match(css, /:has\(main:is\([^)]*\) \[role="main"\]\)\s+aside:is\([^)]*\)\[data-ds-part="sidebar"\][\s\S]{0,260}background:\s*rgb\(var\(--ds-panel-rgb\) \/ var\(--ds-window-opacity-sidebar\)\)/,
+  assert.match(css, /:has\(main:is\([^)]*\) \[role="main"\]\)\s+:is\(aside:is\([^)]*\), \[data-app-shell-page-sidebar="true"\]\)\[data-ds-part="sidebar"\][\s\S]{0,260}background:\s*rgb\(var\(--ds-panel-rgb\) \/ var\(--ds-window-opacity-sidebar\)\)/,
     "The home immersive sidebar override must retain the unified tint.");
-  assert.match(css, /:has\(main:is\([^)]*\) \[role="main"\]\)\s+aside:is\([^)]*\)\[data-ds-part="sidebar"\][\s\S]{0,320}backdrop-filter:\s*none/,
+  assert.match(css, /:has\(main:is\([^)]*\) \[role="main"\]\)\s+:is\(aside:is\([^)]*\), \[data-app-shell-page-sidebar="true"\]\)\[data-ds-part="sidebar"\][\s\S]{0,320}backdrop-filter:\s*none/,
     "The home immersive sidebar override must also remove the extra background blur.");
 
   const home = makeFixture({ nativeAppearance: "dark" });
@@ -1206,7 +1209,7 @@ export async function runRendererRuntimeTest(assetRoot) {
   const nestedComposer = makeFixture({ nativeAppearance: "dark", generic: true, nestedComposerEditor: true });
   vm.runInNewContext(nestedComposer.payloadFor(), nestedComposer.context);
   assert.equal(nestedComposer.partFixtures.composer.getAttribute("data-ds-part"), "composer",
-    "The outer Codex 26.1013 layout root, not its nested editor, owns the composer opacity part.");
+    "The outer Codex 26.1120 layout root, not its nested editor, owns the composer opacity part.");
   assert.equal(nestedComposer.partFixtures.editor.getAttribute("data-ds-part"), null);
 
   const lateGeneric = makeFixture({ nativeAppearance: "dark", generic: true, lateComposer: true });
@@ -1344,7 +1347,7 @@ export async function runRendererRuntimeTest(assetRoot) {
   vm.runInNewContext(currentSettings.payloadFor(), currentSettings.context);
   const currentSettingsScope = currentSettings.window.__CODEX_DREAM_SKIN_STATE__.scope;
   assert.equal(currentSettingsScope.baseState, "settings",
-    "Codex 26.727 general-settings must classify as Settings without legacy appearance controls.");
+    "Codex 26.1120 general-settings must classify as Settings without legacy appearance controls.");
   assert.equal(currentSettingsScope.level, "L0");
   assert.equal(currentSettingsScope.missingL1.length, 0);
   assert.equal(currentSettings.attrs.get("data-dream-skin"), "active");

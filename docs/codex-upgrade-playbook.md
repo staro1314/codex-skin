@@ -12,7 +12,11 @@
 - 兼容矩阵：`runtime/compatibility.json`
 - 未知 Codex 版本：必须按 `conservative` 处理
 
-当前选择器矩阵有 macOS Codex `26.727.40816` 的真实 renderer 证据；历史 `26.715` 只有快照证据，Windows 对应版本仍需真实 renderer 验收。fixture 不能替代真实客户端证据。
+选择器矩阵保留 macOS Codex `26.727.40816` 与 Windows `26.924.2738.0` 的真实 renderer 证据。Windows Codex Desktop `26.1120.50957` 已有对应 Store 包 `26.1120.6357.0` 的只读 `app.asar` 静态证据、桌面截图和 AX 树；当前仍没有可用 CDP page target、实时 DOM/计算样式和节点矩形，因此 profile 只能标为 snapshot，不能替代真实 renderer 验收。fixture、桌面截图和包内静态代码都不能冒充实时 UI 证据。
+
+26.1120 静态包中的主要 shell 锚点有变化：项目/会话侧栏是 `data-app-shell-page-sidebar`，它前方新增 `data-app-shell-leading-sidebar`；顶栏使用 `data-app-shell-titlebar`，顶部统一标签条使用 `data-app-shell-unified-tab-strip`；composer 提供 `data-codex-composer-root` 并改用 `ComposerLayoutRoot-*` / `ComposerLayoutFooter-*` CSS Module 前缀。右侧同时存在两类区域：带 tabs 和 right tabpanel 的工具面板，以及由 `data-app-shell-trailing-sidebar` 包起的摘要/检查栏（输出、后台进程、来源）。共享运行时已分别标记前导栏和非标签式右侧栏，前者复用侧栏透明度，后者复用右侧工具面板透明度；若 trailing wrapper 内含已标记的标签工具面板，则跳过父层标记以免重复叠加。
+
+当前包静态扫描还确认 `home-icon`、消息语义锚点、设置页 slug、`data-codex-approval` 与 `.startup-loader` 仍存在。真实交互、DOM 计数、计算样式、节点矩形和不同路由的截图仍需在可连接的 renderer 中验收。
 
 ## 1. 不可改变的项目边界
 
@@ -50,7 +54,8 @@ node tools/sync-runtime-assets.mjs --check
 | 区域 | 必须保持的行为 | 升级时需要重新取证 |
 |---|---|---|
 | 启动/CDP | 动态发现官方安装、校验身份、回滚安全 | Appx 路径、签名、Browser ID、端口、目标 URL |
-| 主界面 | 连续背景、原生控件可用 | `main`、侧栏、顶栏、任务页结构 |
+| shell 导航与标签 | 全局导航轨、项目/会话栏、顶栏及多标签交互保留 | leading/page/trailing sidebar、titlebar、unified tab strip |
+| 主界面 | 连续背景、原生控件可用 | `main`、任务页结构、右侧摘要与工具栏边界 |
 | 首页 | 背景、安全区、建议卡、项目工具行、输入框不被挤出 | `home-icon`、`[role=main]`、渐进渲染顺序 |
 | 任务页 | 消息高对比度、背景更安静、输入框可达 | thread surface、message、composer |
 | 设置页 | macOS/Windows 结构差异均可安全降级 | 是否替换整个 shell、设置面板锚点 |
@@ -77,7 +82,7 @@ data-testid > role/语义属性 > 稳定类名 > CSS Module 前缀
 1. 页面内 `[role="dialog"]`、`[aria-modal="true"]` 或其他页面 DOM 弹层；
 2. Codex 外层原生请求批准 chrome，例如“终端 / 允许一次”卡片。
 
-当前实机记录已经确认：原生请求批准卡片不在主页面 DOM、可见 Shadow DOM 或 CDP page target 中。页面侧 `session.evaluate()` 只能修改页面文档，不能修改该原生宿主层。
+当前实机记录已经确认：原生请求批准卡片不在主页面 DOM、可见 Shadow DOM 或 CDP page target 中。页面侧 `session.evaluate()` 只能修改页面文档，不能修改该原生宿主层。26.1120 版本升级记录中的包静态扫描与桌面 AX 树不构成新的原生层实测。
 
 因此：
 

@@ -181,6 +181,7 @@ function parseArgs(argv) {
     browserId: null,
     themeDir: path.join(root, "assets"),
     pauseFile: null,
+    stateRoot: null,
     operationKind: null,
     operationUiState: null,
     operationMessage: null,
@@ -189,6 +190,8 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--port") options.port = Number(argv[++i]);
+    else if (arg === "--startup") options.mode = "startup";
+    else if (arg === "--state-root") options.stateRoot = path.resolve(argv[++i]);
     else if (arg === "--once") options.mode = "once";
     else if (arg === "--watch") options.mode = "watch";
     else if (arg === "--verify") options.mode = "verify";
@@ -238,9 +241,10 @@ function parseArgs(argv) {
     }
     if (!options.browserId) throw new Error("--browser-id is required in finish-operation mode");
   }
-  if (["watch", "once", "verify", "remove"].includes(options.mode) && !options.browserId) {
+  if (["watch", "once", "verify", "remove", "startup"].includes(options.mode) && !options.browserId) {
     throw new Error(`--browser-id is required in ${options.mode} mode`);
   }
+  if (options.mode === "startup" && !options.stateRoot) throw new Error("Startup mode requires --state-root");
   return options;
 }
 
@@ -1014,6 +1018,158 @@ export async function rendererNeedsVideoTransfer(session, loadedPayload) {
 async function applyLoadedPayload(session, loadedPayload) {
   await applyToSession(session, loadedPayload.payload);
   await installVideoBlob(session, loadedPayload);
+}
+
+// Startup replaces only the official index.html placeholder. It never overlays
+// a ready shell and never waits for a later route or page to create a loader.
+const STARTUP_TRANSFER_KEY = "__CODEX_DREAM_SKIN_STARTUP__";
+
+async function readStartupFile(file, stateRoot, maximum) {
+  const rootPath = path.resolve(stateRoot);
+  const requested = path.resolve(file);
+  if (!isContainedRelativePath(path.relative(rootPath, requested))) throw new Error("Unmanaged startup media");
+  for (let current = requested; ; current = path.dirname(current)) {
+    const stat = await fs.lstat(current);
+    if (stat.isSymbolicLink()) throw new Error("Linked startup media");
+    if (current === path.dirname(current)) break;
+  }
+  const actual = await fs.realpath(requested);
+  if (!isContainedRelativePath(path.relative(await fs.realpath(rootPath), actual))) throw new Error("Unmanaged startup media");
+  const handle = await fs.open(actual, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0));
+  try {
+    const before = await handle.stat();
+    if (!before.isFile() || before.size < 1 || before.size > maximum) throw new Error("Invalid startup media size");
+    const bytes = Buffer.alloc(before.size);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset, offset);
+      if (!bytesRead) throw new Error("Startup media changed");
+      offset += bytesRead;
+    }
+    if (!sameFileStat(before, await handle.stat())) throw new Error("Startup media changed");
+    return bytes;
+  } finally { await handle.close(); }
+}
+
+export async function installStartupAnimation(session, stateRoot) {
+  const key = JSON.stringify(STARTUP_TRANSFER_KEY);
+  // Reserve the exact node before any file IO. Missing loader is a terminal
+  // outcome for this document, including errors or React replacing it mid-read.
+  const reserved = await session.evaluate(`(() => {
+    if (window[${key}]) return false;
+    const state = window[${key}] = { phase: 'skipped', chunks: [] };
+    if (location.protocol !== 'app:' || location.host !== '-') return false;
+    const root = document.getElementById('root');
+    const loader = root?.querySelector(':scope > .startup-loader');
+    if (!loader || !loader.querySelector('.startup-loader__logo') || !loader.isConnected) return false;
+    state.loader = loader; state.root = root; state.phase = 'transferring';
+    state.transferTimer = setTimeout(() => {
+      if (state.phase === 'transferring') {
+        state.phase = 'skipped'; state.chunks = []; delete state.loader; delete state.root;
+      }
+      delete state.transferTimer;
+    }, 3000);
+    return true;
+  })()`);
+  if (!reserved) return { status: "loader-unavailable" };
+  try {
+    const config = JSON.parse((await readStartupFile(path.join(stateRoot, "startup-animation.json"), stateRoot, 4096)).toString("utf8"));
+    if (!config || typeof config !== "object" || Array.isArray(config) ||
+        Object.keys(config).some((name) => !["videoPath", "videoMediaId"].includes(name)) ||
+        typeof config.videoPath !== "string" || config.videoPath.length > 2048) throw new Error("Invalid startup config");
+    const extension = path.extname(config.videoPath).toLowerCase();
+    if (![".mp4", ".webm"].includes(extension)) throw new Error("Invalid startup media format");
+    const bytes = await readStartupFile(config.videoPath, stateRoot, MAX_VIDEO_BYTES);
+    const mime = extension === ".mp4" ? "video/mp4" : "video/webm";
+    if (detectedVideoMedia(bytes.subarray(0, 16)) !== mime) throw new Error("Invalid startup media content");
+    for (let offset = 0; offset < bytes.length; offset += VIDEO_TRANSFER_CHUNK_BYTES) {
+      const accepted = await session.evaluate(`(() => {
+        const state = window[${key}];
+        if (state?.phase !== 'transferring' || !state.loader.isConnected || state.loader.parentNode !== state.root) return false;
+        state.chunks.push(Uint8Array.from(atob(${JSON.stringify(bytes.subarray(offset, offset + VIDEO_TRANSFER_CHUNK_BYTES).toString("base64"))}), c => c.charCodeAt(0)));
+        return true;
+      })()`);
+      if (!accepted) throw new Error("Startup loader was replaced");
+    }
+    const installed = await session.evaluate(`(() => {
+      const state = window[${key}];
+      const loader = state?.loader;
+      if (state?.phase !== 'transferring' || !loader?.isConnected || loader.parentNode !== state.root ||
+          state.root.querySelector(':scope > .startup-loader') !== loader) return false;
+      const logo = loader.querySelector('.startup-loader__logo');
+      if (!logo) return false;
+      const video = document.createElement('video');
+      const url = URL.createObjectURL(new Blob(state.chunks, { type: ${JSON.stringify(mime)} }));
+      clearTimeout(state.transferTimer); delete state.transferTimer;
+      state.chunks = []; state.phase = 'loading';
+      video.muted = true; video.playsInline = true;
+      video.setAttribute('data-ds-startup-animation', 'official-loader');
+      video.style.cssText = 'width:100%;height:100%;object-fit:cover;display:none;pointer-events:none';
+      const oldDisplay = logo.style.display;
+      let done = false, timer = null, observer = null;
+      const finish = () => {
+        if (done) return; done = true;
+        if (timer) clearTimeout(timer);
+        observer?.disconnect(); video.pause(); video.removeAttribute('src'); video.load(); video.remove();
+        logo.style.display = oldDisplay; URL.revokeObjectURL(url);
+        state.phase = 'finished'; delete state.loader; delete state.root;
+      };
+      observer = new MutationObserver(() => { if (!loader.isConnected || loader.parentNode !== state.root) finish(); });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+      video.onplaying = () => {
+        if (!loader.isConnected || loader.parentNode !== state.root) return finish();
+        logo.style.display = 'none'; video.style.display = 'block'; state.phase = 'playing';
+      };
+      video.onended = finish; video.onerror = finish;
+      loader.append(video); video.src = url;
+      timer = setTimeout(finish, 15000);
+      video.play().catch(finish);
+      return true;
+    })()`);
+    if (!installed) throw new Error("Startup loader was replaced");
+    return { status: "installed" };
+  } catch {
+    await session.evaluate(`(() => {
+      const state = window[${key}];
+      if (state?.phase === 'transferring') {
+        clearTimeout(state.transferTimer); delete state.transferTimer;
+        state.chunks = []; state.phase = 'skipped'; delete state.loader; delete state.root;
+      }
+    })()`).catch(() => {});
+    return { status: "skipped" };
+  }
+}
+
+async function runStartup(options) {
+  const anchor = await connectBrowserIdentityAnchor(options.port, options.browserId);
+  const sessions = [];
+  let timer;
+  let stopped = false;
+  try {
+    const operation = (async () => {
+      const targets = await listAppTargets(options.port, options.browserId);
+      const results = [];
+      for (const target of targets) {
+        if (stopped || anchor.closed) break;
+        const targetUrl = new URL(target.url);
+        if (targetUrl.protocol !== 'app:' || targetUrl.host !== '-') continue;
+        const session = await connectTarget(target, options.port);
+        if (stopped || anchor.closed) { session.close(); break; }
+        sessions.push(session);
+        results.push(await installStartupAnimation(session, options.stateRoot));
+      }
+      return results;
+    })();
+    const results = await Promise.race([operation, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Startup deadline exceeded')), options.timeoutMs);
+    })]);
+    console.log(JSON.stringify({ mode: 'startup', results }));
+  } finally {
+    stopped = true;
+    clearTimeout(timer);
+    for (const session of sessions) session.close();
+    anchor.close();
+  }
 }
 
 export function earlyPayloadFor(payload, revision) {
@@ -1904,7 +2060,9 @@ async function runWatch(options) {
           }
           if (paused) await removeFromSession(session);
           else if (!earlyApplied) await applyLoadedPayload(session, loadedPayload);
-          else if (!paused) await installVideoBlob(session, loadedPayload);
+          else if (!paused) {
+            await installVideoBlob(session, loadedPayload);
+          }
           sessions.set(target.id, session);
           if (earlyScriptId) earlyScripts.set(target.id, earlyScriptId);
           targetFailures.delete(target.id);
@@ -2010,6 +2168,7 @@ if (path.resolve(process.argv[1] || "") === path.resolve(scriptPath)) {
     }));
   } else if (options.mode === "begin-operation") await runBeginOperation(options);
   else if (options.mode === "finish-operation") await runFinishOperation(options);
+  else if (options.mode === "startup") await runStartup(options);
   else if (options.mode === "watch") await runWatch(options);
   else await runOneShot(options);
 }

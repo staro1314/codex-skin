@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -9,6 +11,8 @@ internal sealed class ClientWindow : Form
     private readonly RuntimeSupervisor _runtime;
     private readonly WebView2 _webView = new() { Dock = DockStyle.Fill };
     private bool _allowClose;
+    public Func<string, Task<string>>? StartupAction { get; set; }
+    private bool _startupRequestPending;
 
     public ClientWindow(ClientOptions options, RuntimeSupervisor runtime)
     {
@@ -36,9 +40,40 @@ internal sealed class ClientWindow : Form
         core.Settings.AreDefaultContextMenusEnabled = false;
         core.Settings.AreDevToolsEnabled = _options.AllowEvergreenWebView2;
         core.NavigationStarting += OnNavigationStarting;
+        core.WebMessageReceived += OnWebMessageReceived;
         core.NewWindowRequested += OnNewWindowRequested;
         core.DownloadStarting += OnDownloadStarting;
         core.Navigate(_runtime.LaunchUrl);
+    }
+
+    private async void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (!Uri.TryCreate(e.Source, UriKind.Absolute, out var source) || !IsLocalControlCenter(source) ||
+            source.AbsolutePath != "/" || e.WebMessageAsJson.Length > 1024) return;
+        string? id = null;
+        try
+        {
+            using var json = JsonDocument.Parse(e.WebMessageAsJson);
+            var root = json.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || root.GetProperty("type").GetString() != "codex-startup-action") return;
+            id = root.GetProperty("id").GetString();
+            var action = root.GetProperty("action").GetString();
+            if (id is null || !Regex.IsMatch(id, "^[A-Za-z0-9_-]{1,100}$") || action is not ("start" or "restart")) return;
+            if (_startupRequestPending) throw new InvalidOperationException("启动操作正在进行，请稍候。");
+            if (StartupAction is null) throw new InvalidOperationException("客户端尚未就绪。");
+            _startupRequestPending = true;
+            try
+            {
+                var message = await StartupAction(action);
+                if (!IsDisposed) _webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "codex-startup-result", id, ok = true, message }));
+            }
+            finally { _startupRequestPending = false; }
+        }
+        catch (Exception error)
+        {
+            if (id is not null && !IsDisposed && Regex.IsMatch(id, "^[A-Za-z0-9_-]{1,100}$"))
+                _webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "codex-startup-result", id, ok = false, message = error.Message }));
+        }
     }
 
     public void ShowClient()

@@ -82,6 +82,7 @@
     "--ds-window-opacity-browser-content",
     "--ds-window-opacity-composer", "--ds-window-opacity-composer-shell",
     "--ds-window-opacity-composer-editor", "--ds-window-opacity-environment-header",
+    "--ds-window-opacity-nav-rail", "--ds-window-opacity-steering-card", "--ds-window-opacity-change-indicator",
     "--ds-window-opacity-bottom-panel", "--ds-window-opacity-bottom-toolbar",
     "--ds-window-opacity-right-terminal",
     "--ds-window-opacity-question-card",
@@ -223,21 +224,26 @@
       videoNode.preload = videoPerformance === "immersive" ? "auto" : "metadata";
       videoNode.poster = artUrl;
       videoNode.src = videoSourceOverride || VIDEO.src;
-      videoNode.addEventListener?.("error", () => markVideoFallback(root), { once: true });
+      const createdVideo = videoNode;
+      videoNode.addEventListener?.("error", () => {
+        if (videoNode === createdVideo) markVideoFallback(root);
+      }, { once: true });
       (document.body || document.documentElement)?.appendChild?.(videoNode);
     }
     setVideoStyle("display", "block");
     setAttribute(root, "data-dream-media", "video");
-    // Keep the static image as the poster until the first frame is available;
-    // the CSS variable is removed only after the browser accepts playback.
+    // Keep the poster until playback accepts the transferred video source.
     setStyleProperty(root, "--dream-skin-art", "none");
     if (!windowFocused) return;
     try {
-      const playback = videoNode.play?.();
+      const playingVideo = videoNode;
+      const playback = playingVideo.play?.();
       Promise.resolve(playback).then(() => {
-        if (!videoNode || videoFailed || !documentIsVisible() || reducedMotion()) return;
+        if (videoNode !== playingVideo || videoFailed || !documentIsVisible() || reducedMotion()) return;
         setStyleProperty(root, "--dream-skin-art", "none");
-      }).catch(() => markVideoFallback(root));
+      }).catch(() => {
+        if (videoNode === playingVideo) markVideoFallback(root);
+      });
     } catch {
       markVideoFallback(root);
     }
@@ -326,6 +332,9 @@
     composer: 0.10,
     composerShell: 0.10,
     composerEditor: 0.10,
+    navRail: 0.10,
+    steeringCard: 0.56,
+    changeIndicator: 0.56,
     environmentHeader: 0.56,
     bottomPanel: 0.68,
     bottomToolbar: 0.62,
@@ -998,7 +1007,9 @@
       const main = resolvedMainNode();
       for (const input of genericInputNodes()) {
         if (main && !main.contains?.(input)) continue;
-        const layoutRoot = input.closest?.('[class*="_ComposerLayoutRoot_"]');
+        const layoutRoot = input.closest?.(
+          '[data-codex-composer-root], [class*="ComposerLayoutRoot-"], [class*="_ComposerLayoutRoot_"]',
+        );
         if (layoutRoot && (!main || main.contains?.(layoutRoot))) return [layoutRoot];
         const owner = input.closest?.(
           '[data-testid*="composer" i], [data-testid*="prompt" i], ' +
@@ -1031,6 +1042,15 @@
     return [menu];
   };
   const utilitySidePanelNodes = () => selectorNodes("utility-side-panel");
+  const trailingSidebarNodes = () => selectorNodes("trailing-sidebar")
+    .filter((node) => {
+      // The shell trailing sidebar can also host the tabbed utility panel.
+      // That inner panel already receives its own opacity marker; avoid
+      // painting both parent and child as separate glass surfaces.
+      const hasUtilityTabs = Boolean(node.querySelector?.('[data-app-shell-tabs="true"]'));
+      const hasRightPanel = Boolean(node.querySelector?.('[data-app-shell-tab-panel-controller="right"]'));
+      return !(hasUtilityTabs && hasRightPanel);
+    });
   const browserContentNodes = () => selectorNodes("browser-sidebar-webview")
     .filter((node) => {
       const style = globalThis.getComputedStyle?.(node);
@@ -1104,6 +1124,7 @@
       ...selectorNodes("floating-left-panel"),
       ...fallbackSidebarNodes(),
     ]);
+    addPart(desired, "leading-sidebar", selectorNodes("leading-sidebar"));
     addPart(desired, "floating-sidebar", selectorNodes("floating-sidebar-surface")
       .filter((node) => {
         const rail = node.closest?.("aside.app-shell-left-panel");
@@ -1111,6 +1132,7 @@
         return width !== undefined && width <= 72;
       }));
     addPart(desired, "header", selectorNodes("header-tint"));
+    addPart(desired, "unified-tab-strip", selectorNodes("unified-tab-strip"));
     // Route-specific parts win when a generic shell collapses home and main
     // onto the same element.
     addPart(desired, "home", selectorNodes("home-route"));
@@ -1123,6 +1145,7 @@
     addPart(desired, "dialog", selectorNodes("overlay-dialog"));
     addPart(desired, "profile-menu", profileMenuNodes());
     addPart(desired, "chat-actions-menu", chatActionsMenuNodes());
+    addPart(desired, "trailing-sidebar", trailingSidebarNodes());
     addPart(desired, "utility-side-panel", utilitySidePanelNodes());
     addPart(desired, "browser-content", browserContentNodes());
     addPart(desired, "browser-start-page", selectorNodes("browser-start-page"));
@@ -1554,7 +1577,8 @@
       attributes: true,
       attributeFilter: [
         "aria-controls", "aria-expanded", "aria-hidden", "aria-labelledby", "aria-pressed",
-        "aria-modal", "class", "data-app-shell-main-surface", "data-settings-panel-slug",
+        "aria-modal", "class", "data-app-shell-main-surface", "data-app-shell-leading-sidebar",
+        "data-app-shell-trailing-sidebar", "data-app-shell-unified-tab-strip", "data-settings-panel-slug",
         "data-state", "data-testid", "role",
       ],
       childList: true,

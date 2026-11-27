@@ -1,4 +1,4 @@
-. (Join-Path $PSScriptRoot 'config-utf8.ps1')
+﻿. (Join-Path $PSScriptRoot 'config-utf8.ps1')
 
 $productPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'assets\product.json'
 if (-not (Test-Path -LiteralPath $productPath -PathType Leaf)) {
@@ -1277,15 +1277,15 @@ function Get-DreamSkinProcessStartedAt {
   }
 }
 
-function Stop-DreamSkinRecordedInjector {
+function Get-DreamSkinRecordedInjectorProcess {
   param([AllowNull()][object]$State)
-  if ($null -eq $State -or -not $State.injectorPid) { return $true }
+  if ($null -eq $State -or -not $State.injectorPid) { return $null }
   $processId = [int]$State.injectorPid
   $processHandle = Get-Process -Id $processId -ErrorAction SilentlyContinue
-  if (-not $processHandle) { return $true }
+  if (-not $processHandle) { return $null }
   $process = Get-CimInstance Win32_Process -Filter "ProcessId = $processId" -ErrorAction SilentlyContinue
   if (-not $process) {
-    if ($processHandle.HasExited) { return $true }
+    if ($processHandle.HasExited) { return $null }
     throw "The recorded injector PID $processId is running, but its identity cannot be inspected. State was preserved."
   }
 
@@ -1320,7 +1320,7 @@ function Stop-DreamSkinRecordedInjector {
   try {
     $startedAt = $processHandle.StartTime.ToUniversalTime().ToString('o')
   } catch {
-    if ($processHandle.HasExited) { return $true }
+    if ($processHandle.HasExited) { return $null }
     throw "The recorded injector PID $processId is running, but its start time cannot be inspected. State was preserved."
   }
   $startMatches = -not $State.injectorStartedAt -or $startedAt -eq "$($State.injectorStartedAt)"
@@ -1330,6 +1330,14 @@ function Stop-DreamSkinRecordedInjector {
     throw "The recorded injector PID $processId is running, but its visible identity does not match the saved $($script:DreamSkinProductName) process. State was preserved."
   }
 
+  return $processHandle
+}
+
+function Stop-DreamSkinRecordedInjector {
+  param([AllowNull()][object]$State)
+  $processHandle = Get-DreamSkinRecordedInjectorProcess -State $State
+  if ($null -eq $processHandle) { return $true }
+  $processId = $processHandle.Id
   Stop-Process -InputObject $processHandle -Force -ErrorAction Stop
   [void]$processHandle.WaitForExit(15000)
   if (-not $processHandle.HasExited) {

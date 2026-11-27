@@ -31,6 +31,8 @@ assert.equal(codexVersionFromState({ port: 9335, browserId: "current-id", codexV
 assert.equal(codexVersionFromState({ port: 9335, browserId: "old-id", codexVersion: "26.924.2738.0" },
   9335, browserEndpoint), null, "A stale session must not supply the Codex version.");
 assert.equal(selectSelectorProfile(contract, "26.727.40816", "darwin").id, "codex-26.727-macos");
+assert.equal(selectSelectorProfile(contract, "26.1120.50957", "win32").id, "codex-26.1120-windows-snapshot",
+  "The current Windows release must remain explicitly classified as snapshot evidence.");
 assert.equal(selectSelectorProfile(contract, "26.727.40816", "win32").known, false);
 assert.equal(selectSelectorProfile(contract, "99.1.2", "darwin").mode, "conservative");
 assert.equal(
@@ -40,8 +42,8 @@ assert.equal(
 );
 assert.equal(
   selectorFor("header-tint"),
-  "header:is(.app-header-tint, [data-app-shell-header-edge-scroll], [class*=\"_Header_\"])",
-  "The header contract must support both legacy and Codex 26.727 headers.",
+  "header:is(.app-header-tint, [data-app-shell-titlebar], [data-app-shell-header-edge-scroll], [class*=\"_Header_\"])",
+  "The header contract must support the Codex 26.1120 titlebar and historical headers.",
 );
 assert.match(selectorFor("shell-main"), /\[class\*=\"_MainContentSurface_\"\]/);
 assert.match(selectorFor("header-tint"), /\[class\*=\"_Header_\"\]/);
