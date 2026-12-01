@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 NODE="${NODE:-/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node}"
 TMP="$(/usr/bin/mktemp -d /tmp/dreamskin-import-identity.XXXXXX)"
 trap '/bin/rm -rf "$TMP"' EXIT
+IMPORTER="$("$NODE" "$ROOT/tests/import-runtime-fixture.mjs" "$TMP/import-engine")"
 
 ARCHIVE="$TMP/community.zip"
 /usr/bin/printf 'PK\003\004identity-fixture' > "$ARCHIVE"
@@ -12,7 +13,7 @@ BYTES="$(/usr/bin/stat -f '%z' "$ARCHIVE")"
 WRONG_SHA="0000000000000000000000000000000000000000000000000000000000000000"
 
 if /usr/bin/env HOME="$TMP/home" NODE="$NODE" \
-  "$ROOT/scripts/import-theme-zip-macos.sh" --file "$ARCHIVE" \
+  "$IMPORTER" --file "$ARCHIVE" \
   --expected-sha256 "$WRONG_SHA" --expected-bytes "$BYTES" \
   >"$TMP/hash-output" 2>&1; then
   printf 'community import unexpectedly accepted a mismatched approved SHA-256.\n' >&2
@@ -23,7 +24,7 @@ fi
 
 ACTUAL_SHA="$(LC_ALL=C /usr/bin/shasum -a 256 "$ARCHIVE" | /usr/bin/awk '{print $1}')"
 if /usr/bin/env HOME="$TMP/home" NODE="$NODE" \
-  "$ROOT/scripts/import-theme-zip-macos.sh" --file "$ARCHIVE" \
+  "$IMPORTER" --file "$ARCHIVE" \
   --expected-sha256 "$ACTUAL_SHA" --expected-bytes "$((BYTES + 1))" \
   >"$TMP/bytes-output" 2>&1; then
   printf 'community import unexpectedly accepted a mismatched approved byte count.\n' >&2
@@ -77,7 +78,7 @@ make_fallback_archive "$TMP/non-string-id-source" "$NON_STRING_ARCHIVE" non-stri
 make_fallback_archive "$TMP/non-string-invalid-source" "$INVALID_ARCHIVE" non-string true
 
 /usr/bin/env HOME="$FALLBACK_HOME" NODE="$NODE" \
-  "$ROOT/scripts/import-theme-zip-macos.sh" --file "$MISSING_ARCHIVE" \
+  "$IMPORTER" --file "$MISSING_ARCHIVE" \
   >"$TMP/missing-id-output"
 MISSING_RESULT="$("$NODE" -e '
   const fs = require("node:fs");
@@ -90,7 +91,7 @@ MISSING_RESULT="$("$NODE" -e '
 }
 
 /usr/bin/env HOME="$FALLBACK_HOME" NODE="$NODE" \
-  "$ROOT/scripts/import-theme-zip-macos.sh" --file "$NON_STRING_ARCHIVE" \
+  "$IMPORTER" --file "$NON_STRING_ARCHIVE" \
   >"$TMP/non-string-id-output"
 NON_STRING_RESULT="$("$NODE" -e '
   const fs = require("node:fs");
@@ -103,7 +104,7 @@ NON_STRING_RESULT="$("$NODE" -e '
 }
 
 if /usr/bin/env HOME="$FALLBACK_HOME" NODE="$NODE" \
-  "$ROOT/scripts/import-theme-zip-macos.sh" --file "$INVALID_ARCHIVE" \
+  "$IMPORTER" --file "$INVALID_ARCHIVE" \
   >"$TMP/non-string-invalid-output" 2>&1; then
   printf 'non-string source id bypassed another invalid theme payload field.\n' >&2
   exit 1

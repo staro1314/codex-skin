@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { loadTheme as loadMacTheme } from "../scripts/injector.mjs";
 import { loadTheme as loadWindowsTheme } from "../../windows/scripts/injector.mjs";
+import { createImportRuntimeFixture } from "./import-runtime-fixture.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const macosRoot = path.resolve(here, "..");
@@ -14,9 +15,12 @@ const projectRoot = path.resolve(macosRoot, "..");
 const validator = path.join(macosRoot, "assets", "theme-package-validator.mjs");
 const macosInjector = path.join(macosRoot, "scripts", "injector.mjs");
 const windowsInjector = path.join(projectRoot, "windows", "scripts", "injector.mjs");
-const importer = path.join(macosRoot, "scripts", "import-theme-zip-macos.sh");
+let importer = path.join(macosRoot, "scripts", "import-theme-zip-macos.sh");
 const fixtureImage = path.join(macosRoot, "assets", "portal-hero.png");
 const tempRoot = await fs.mkdtemp(path.join("/tmp", "codex-dream-skin-package-contract-"));
+if (process.platform === "darwin") {
+  importer = await createImportRuntimeFixture(path.join(tempRoot, "import-engine"));
+}
 
 const colors = {
   background: "#071116",
