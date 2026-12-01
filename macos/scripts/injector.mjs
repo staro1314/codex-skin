@@ -268,7 +268,7 @@ export function assessRendererVerification(renderer, nativeWindow, expected) {
     Array.isArray(result.scope?.missingL1) && result.scope.missingL1.length === 0;
   const genericStructurePass = Boolean(result.genericMain?.visible) &&
     (Boolean(result.genericInput?.visible) || Boolean(homeRoute && result.homePresent)) &&
-    (l1ScopePass || result.scope?.baseState === "thread");
+    l1ScopePass;
   const l0StructurePass = result.scope?.level === "L0" &&
     settingsRoute && Boolean(result.settings?.visible);
   const structurePass = l0StructurePass || genericStructurePass || (l1ScopePass &&
