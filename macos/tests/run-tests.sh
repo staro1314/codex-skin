@@ -1,6 +1,7 @@
 #!/bin/bash
 
 set -euo pipefail
+trap 'test_exit=$?; printf "FAIL: macOS test suite line %s (exit %s)\n" "$LINENO" "$test_exit" >&2; exit "$test_exit"' ERR
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 CANONICAL_VERSION="$(/usr/bin/tr -d '[:space:]' < "$ROOT/../VERSION")"
 NODE="${NODE:-/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node}"
@@ -1152,7 +1153,12 @@ if [ "${CODEX_DREAM_SKIN_SKIP_DOCTOR:-0}" = "1" ]; then
   printf 'SKIP: Doctor requires an installed, signed Codex app.\n'
   DOCTOR_RESULT="skipped"
 else
-  "$ROOT/scripts/doctor-macos.sh" >/dev/null
+  DOCTOR_HOME="$TMP/doctor-home"
+  DOCTOR_THEME="$DOCTOR_HOME/Library/Application Support/CodexDreamSkinStudio/theme"
+  /bin/mkdir -p "$DOCTOR_HOME/.codex" "$DOCTOR_THEME"
+  /usr/bin/printf '%s\n' '[desktop]' 'appearanceTheme = "system"' > "$DOCTOR_HOME/.codex/config.toml"
+  /bin/cp -R "$ROOT/presets/preset-gothic-void-crusade/." "$DOCTOR_THEME/"
+  /usr/bin/env HOME="$DOCTOR_HOME" "$ROOT/scripts/doctor-macos.sh" >/dev/null
   DOCTOR_RESULT="passed"
 fi
 
