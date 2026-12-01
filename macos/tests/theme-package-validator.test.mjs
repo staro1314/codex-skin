@@ -12,6 +12,7 @@ import { createImportRuntimeFixture } from "./import-runtime-fixture.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const macosRoot = path.resolve(here, "..");
 const projectRoot = path.resolve(macosRoot, "..");
+const clientVersion = (await fs.readFile(path.join(projectRoot, "VERSION"), "utf8")).trim();
 const validator = path.join(macosRoot, "assets", "theme-package-validator.mjs");
 const macosInjector = path.join(macosRoot, "scripts", "injector.mjs");
 const windowsInjector = path.join(projectRoot, "windows", "scripts", "injector.mjs");
@@ -105,7 +106,7 @@ async function makeOfficial(name, options = {}) {
     themeId: options.manifestThemeId ?? theme.id,
     version: "1.2.3",
     skinApiVersion: 1,
-    minClientVersion: options.minClientVersion ?? "1.3.0",
+    minClientVersion: options.minClientVersion ?? clientVersion,
     platforms: options.platforms ?? ["macos", "windows"],
     capabilities,
     publisher: { id: "dreamskin-studio", displayName: "DreamSkin Studio" },
@@ -137,7 +138,7 @@ async function validate(source, platform, label) {
     "--source", source,
     "--stage", stage,
     "--platform", platform,
-    "--client-version", "1.3.3",
+    "--client-version", clientVersion,
   ]);
   return { stage, output: JSON.parse(result.stdout) };
 }
@@ -151,7 +152,7 @@ async function expectRejected(source, platform, pattern, label) {
       "--source", source,
       "--stage", stage,
       "--platform", platform,
-      "--client-version", "1.3.3",
+      "--client-version", clientVersion,
     ]),
     pattern,
   );
