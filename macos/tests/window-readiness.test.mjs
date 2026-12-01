@@ -293,6 +293,7 @@ exit 0
 `, { mode: 0o700 });
   await fs.writeFile(mockCommon, `#!/bin/bash
 CODEX_BUNDLE="/Applications/ChatGPT.app"
+PRODUCT_DISPLAY_NAME="Codex Skin"
 SKIN_VERSION="test-version"
 STATE_ROOT="$FIXTURE_ROOT/state"
 STATE_PATH="$STATE_ROOT/state.json"
@@ -314,6 +315,7 @@ discover_codex_app() { return 0; }
 require_signed_node_runtime() { return 0; }
 state_field() { return 1; }
 verified_cdp_endpoint() { return 1; }
+cdp_browser_id() { /usr/bin/printf 'fixture-browser-id\\n'; }
 verify_macos_app_signature() { return 0; }
 codex_is_running() { return 1; }
 stop_codex() { return 0; }
