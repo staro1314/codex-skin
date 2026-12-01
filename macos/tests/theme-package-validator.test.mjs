@@ -161,6 +161,7 @@ try {
   assert.deepEqual(macos.output, {
     format: "official",
     image: "background.png",
+    video: null,
     safeCssStatus: "validated",
     signatureIgnored: false,
   });
