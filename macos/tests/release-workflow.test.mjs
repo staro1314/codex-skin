@@ -22,7 +22,8 @@ assert.match(
   /^\s+event_sha="\$\(git rev-parse HEAD\)"\s*$/m,
   "The release candidate must derive from the checked-out event commit.",
 );
-assert.match(workflow, /^\s+release_sha="\$event_sha"\s*$/m);
+assert.match(workflow, /^\s+release_sha="\$\(git rev-list -n 1 "\$RELEASE_TAG"\)"\s*$/m);
+assert.match(workflow, /^\s+test "\$release_sha" = "\$\{\{ github\.sha \}\}"\s*$/m);
 assert.doesNotMatch(
   workflow,
   /main_sha="\$\(git rev-parse origin\/main\)"/,

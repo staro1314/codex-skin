@@ -58,8 +58,32 @@ jobs:
           path: release/*
           if-no-files-found: error
 
+  macos:
+    needs: guard
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Test macOS and build verified universal DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE="$(command -v node)"
+          bash macos/tests/run-tests.sh
+          bash macos/scripts/build-dmg.sh --skip-tests
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: codex-dream-skin-macos
+          path: macos/release/*.dmg*
+          if-no-files-found: error
+
   release-handoff:
-    needs: [guard, windows]
+    needs: [guard, windows, macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
