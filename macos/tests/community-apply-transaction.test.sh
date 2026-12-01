@@ -23,6 +23,7 @@ SCRIPTS="$ENGINE/scripts"
   'new_operation_token() { printf "123:1234567890123:1\n"; }' \
   'operation_token_is_valid() { printf "%s" "$1" | /usr/bin/grep -Eq "^[0-9]{1,12}:[0-9]{13}:[0-9]{1,8}$"; }' \
   'ensure_node_runtime() { [ -x "$NODE" ]; }' \
+  'leased_cdp_browser_id() { [ "$(cat "$HOME/state/test-mode")" != "identity-fail" ] || return 1; printf "fixture-browser-id\n"; }' \
   > "$SCRIPTS/common-macos.sh"
 
 /usr/bin/printf '%s\n' \
@@ -57,7 +58,7 @@ SCRIPTS="$ENGINE/scripts"
   'fs.writeFileSync(countPath, `${count + 1}\n`);' \
   'const valueAfter = (flag) => { const index = args.indexOf(flag); return index >= 0 ? args[index + 1] : ""; };' \
   'const expectedSnapshot = path.join(home, `state/.community-apply-${mode}/active-before`);' \
-  'if (!args.includes("--verify") || valueAfter("--port") !== "9341"' \
+  'if (!args.includes("--verify") || valueAfter("--port") !== "9341" || valueAfter("--browser-id") !== "fixture-browser-id"' \
   '    || valueAfter("--theme-dir") !== expectedSnapshot || valueAfter("--timeout-ms") !== "12000") process.exit(7);' \
   'if (mode === "verify-fail") process.exit(8);' \
   > "$SCRIPTS/injector.mjs"
@@ -128,4 +129,5 @@ run_case recover 20 2 1
 run_case fail-all 21 2 1
 run_case preflight-mismatch 1 0 0
 run_case verify-fail 1 0 1
+run_case identity-fail 1 0 0
 printf 'PASS: community apply verifies the exact rollback renderer before any switch and reports success, verified rollback, or rollback failure.\n'
