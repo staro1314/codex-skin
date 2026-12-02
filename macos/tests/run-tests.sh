@@ -685,7 +685,7 @@ STATUS_PID=""
 # token boundary distinguishes this case.
 STATUS_FAKE_INJECTOR="$TMP/status-fake-injector.mjs"
 /usr/bin/printf 'setTimeout(() => {}, 600000);\n' > "$STATUS_FAKE_INJECTOR"
-"$NODE" "$STATUS_FAKE_INJECTOR" --watch --port 93410 --theme-dir "$TMP" &
+"$NODE" "$STATUS_FAKE_INJECTOR" --watch --port 93410 --browser-id fixture-browser-id --theme-dir "$TMP" &
 STATUS_PID="$!"
 /bin/sleep 0.08
 STATUS_START="$(/bin/ps -p "$STATUS_PID" -o lstart= 2>/dev/null | /usr/bin/awk '{$1=$1; print}')"
@@ -698,6 +698,7 @@ STATUS_START="$(/bin/ps -p "$STATUS_PID" -o lstart= 2>/dev/null | /usr/bin/awk '
     port: 9341,
     injectorPid: Number(pid),
     injectorStartedAt: startedAt,
+    browserId: "fixture-browser-id",
     injectorPath: injector,
     nodePath: node,
   })}\n`);
@@ -714,7 +715,7 @@ STATUS_PID=""
 # The common stop path must reject a real watcher running on 19341 when the
 # saved state claims 1934, even though nodePath/injectorPath/start-time all
 # match. This exercises the signal gate directly (status has its own matcher).
-"$NODE" "$ROOT/scripts/injector.mjs" --watch --port 19341 --theme-dir "$ROOT/presets/preset-gothic-void-crusade" \
+"$NODE" "$ROOT/scripts/injector.mjs" --watch --port 19341 --browser-id fixture-browser-id --theme-dir "$ROOT/presets/preset-gothic-void-crusade" \
   >"$TMP/near-prefix-injector.out" 2>&1 &
 WATCH_PID="$!"
 /bin/sleep 0.2
@@ -729,6 +730,7 @@ WATCH_START="$(/bin/ps -p "$WATCH_PID" -o lstart= 2>/dev/null | /usr/bin/awk '{$
     port: 1934,
     injectorPid: Number(pid),
     injectorStartedAt: startedAt,
+    browserId: "fixture-browser-id",
     injectorPath: injector,
     nodePath: node,
   })}\n`);
