@@ -36,7 +36,10 @@ jobs:
           [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ ]]
           gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" > tag.json
           gh api "repos/$GH_REPO/actions/runs/$CANDIDATE_RUN" > run.json
-          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > draft.json
+          RELEASE_ID="$(gh release view "$RELEASE_TAG" --json databaseId --jq .databaseId)"
+          [[ "$RELEASE_ID" =~ ^[0-9]+$ ]]
+          printf 'RELEASE_ID=%s\n' "$RELEASE_ID" >> "$GITHUB_ENV"
+          gh api "repos/$GH_REPO/releases/$RELEASE_ID" > draft.json
           gh api "repos/$GH_REPO/contents/PRODUCT.json?ref=$RELEASE_TAG" --jq .content | base64 --decode > product.json
           python3 - <<'PY'
           import json, os
@@ -83,7 +86,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > current.json
+          gh api "repos/$GH_REPO/releases/$RELEASE_ID" > current.json
           python3 - <<'PY'
           import json
           expected, current = json.load(open('expected.json')), json.load(open('current.json'))
