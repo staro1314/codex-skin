@@ -708,14 +708,23 @@ STATUS_JSON="$(/usr/bin/env HOME="$STATUS_HOME" "$ROOT/scripts/status-dream-skin
   const value = JSON.parse(process.argv[1]);
   if (value.session !== "stale" || value.injectorAlive !== false) process.exit(1);
 ' "$STATUS_JSON"
+"$NODE" -e '
+  const fs = require("node:fs");
+  const file = process.argv[1];
+  const state = JSON.parse(fs.readFileSync(file, "utf8"));
+  state.port = 93410;
+  fs.writeFileSync(file, `${JSON.stringify(state)}\n`);
+' "$STATUS_STATE_ROOT/state.json"
+STATUS_MATCH_JSON="$(/usr/bin/env HOME="$STATUS_HOME" "$ROOT/scripts/status-dream-skin-macos.sh" --json)"
+"$NODE" -e 'if (JSON.parse(process.argv[1]).injectorAlive !== true) process.exit(1);' "$STATUS_MATCH_JSON"
 /bin/kill -TERM "$STATUS_PID" 2>/dev/null || true
 wait "$STATUS_PID" 2>/dev/null || true
 STATUS_PID=""
 
-# The common stop path must reject a real watcher running on 19341 when the
+# The common stop path must reject a Node process with watcher arguments on 19341 when the
 # saved state claims 1934, even though nodePath/injectorPath/start-time all
 # match. This exercises the signal gate directly (status has its own matcher).
-"$NODE" "$ROOT/scripts/injector.mjs" --watch --port 19341 --browser-id fixture-browser-id --theme-dir "$ROOT/presets/preset-gothic-void-crusade" \
+"$NODE" "$STATUS_FAKE_INJECTOR" --watch --port 19341 --browser-id fixture-browser-id --theme-dir "$ROOT/presets/preset-gothic-void-crusade" \
   >"$TMP/near-prefix-injector.out" 2>&1 &
 WATCH_PID="$!"
 /bin/sleep 0.2
@@ -734,7 +743,11 @@ WATCH_START="$(/bin/ps -p "$WATCH_PID" -o lstart= 2>/dev/null | /usr/bin/awk '{$
     injectorPath: injector,
     nodePath: node,
   })}\n`);
-' "$STOP_STATE_ROOT/state.json" "$WATCH_PID" "$NODE" "$ROOT/scripts/injector.mjs" "$WATCH_START"
+' "$STOP_STATE_ROOT/state.json" "$WATCH_PID" "$NODE" "$STATUS_FAKE_INJECTOR" "$WATCH_START"
+/usr/bin/env HOME="$STOP_HOME" /bin/bash -c '
+  . "$1/scripts/common-macos.sh"
+  recorded_injector_process_matches "$2" "$3" "$4" "$5" 19341 fixture-browser-id
+' _ "$ROOT" "$WATCH_PID" "$WATCH_START" "$NODE" "$STATUS_FAKE_INJECTOR"
 if /usr/bin/env HOME="$STOP_HOME" NODE="$NODE" /bin/bash -c '
   . "$1/scripts/common-macos.sh"
   INJECTOR_JOB_LABEL="$2"
