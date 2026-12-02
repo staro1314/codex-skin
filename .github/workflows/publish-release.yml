@@ -1,0 +1,115 @@
+name: Publish verified release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag
+        required: true
+        type: string
+      run_id:
+        description: Successful Release Candidate run for that exact tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      CANDIDATE_RUN: ${{ inputs.run_id }}
+    steps:
+      - name: Validate immutable candidate and unpublished draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$CANDIDATE_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" > tag.json
+          gh api "repos/$GH_REPO/actions/runs/$CANDIDATE_RUN" > run.json
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > draft.json
+          gh api "repos/$GH_REPO/contents/PRODUCT.json?ref=$RELEASE_TAG" --jq .content | base64 --decode > product.json
+          python3 - <<'PY'
+          import json, os
+          tag, run, draft = [json.load(open(name + '.json')) for name in ('tag', 'run', 'draft')]
+          assert tag['object']['type'] == 'commit', 'Expected a lightweight commit tag'
+          assert run['head_sha'] == tag['object']['sha'], 'Candidate/tag commit mismatch'
+          assert run['status'] == 'completed' and run['conclusion'] == 'success', 'Candidate did not pass'
+          assert run['event'] == 'push' and run['head_branch'] == os.environ['RELEASE_TAG']
+          assert run['path'] == '.github/workflows/release.yml', 'Unexpected candidate workflow'
+          assert draft['draft'] and not draft['prerelease'], 'Release must remain unpublished'
+          assert draft['tag_name'] == os.environ['RELEASE_TAG']
+          print('Verified candidate commit:', run['head_sha'])
+          PY
+      - name: Download and validate exact release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download "$CANDIDATE_RUN" --name codex-dream-skin-windows --dir candidate/windows
+          gh run download "$CANDIDATE_RUN" --name codex-dream-skin-macos --dir candidate/macos
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, shutil
+          stem = json.load(open('product.json'))['packageStem']
+          assert re.fullmatch(r'[A-Za-z0-9_-]+', stem)
+          tag = os.environ['RELEASE_TAG']
+          exe, dmg = f'{stem}-Setup-{tag}.exe', f'{stem}-{tag}.dmg'
+          expected = {exe, dmg, dmg + '.sha256'}
+          paths = list(pathlib.Path('candidate').rglob('*'))
+          assert all(not p.is_symlink() for p in paths), 'Linked candidate entry'
+          files = [p for p in paths if not p.is_dir()]
+          assert len(files) == 3 and {p.name for p in files} == expected, 'Unexpected candidate files'
+          assert all(not p.is_symlink() and 0 < p.stat().st_size <= 256*1024*1024 for p in files)
+          by_name = {p.name: p for p in files}
+          assert by_name[exe].read_bytes()[:2] == b'MZ', 'Invalid Setup header'
+          assert by_name[dmg].read_bytes()[-512:-508] == b'koly', 'Invalid DMG trailer'
+          digests = {name: hashlib.sha256(by_name[name].read_bytes()).hexdigest() for name in (exe, dmg)}
+          assert by_name[dmg + '.sha256'].read_text().split() == [digests[dmg], dmg], 'DMG checksum mismatch'
+          out = pathlib.Path('publish'); out.mkdir()
+          for name in (exe, dmg): shutil.copyfile(by_name[name], out / name)
+          (out / 'SHA256SUMS.txt').write_text(''.join(f'{digests[name]}  {name}\n' for name in sorted(digests)))
+          json.dump({p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in out.iterdir()}, open('expected.json', 'w'))
+          for name, digest in digests.items(): print(name, by_name[name].stat().st_size, digest)
+          PY
+      - name: Upload, re-download and publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > current.json
+          python3 - <<'PY'
+          import json
+          expected, current = json.load(open('expected.json')), json.load(open('current.json'))
+          assert current['draft'], 'Release was published concurrently'
+          for asset in current['assets']:
+              assert asset['name'] in expected and asset['state'] == 'uploaded'
+              assert asset['digest'] == 'sha256:' + expected[asset['name']], 'Existing asset differs; never overwrite it'
+          with open('missing.txt', 'w') as out:
+              for name in expected.keys() - {a['name'] for a in current['assets']}: out.write(name + '\n')
+          PY
+          while IFS= read -r name; do gh release upload "$RELEASE_TAG" "publish/$name"; done < missing.txt
+          gh release download "$RELEASE_TAG" --dir verify
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          expected = json.load(open('expected.json'))
+          files = list(pathlib.Path('verify').iterdir())
+          assert {p.name for p in files} == expected.keys(), 'Incomplete remote assets'
+          for p in files: assert hashlib.sha256(p.read_bytes()).hexdigest() == expected[p.name], 'Remote asset hash mismatch'
+          PY
+          gh release edit "$RELEASE_TAG" --draft=false --latest
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" > public.json
+          python3 - <<'PY'
+          import json
+          expected, release = json.load(open('expected.json')), json.load(open('public.json'))
+          assert not release['draft'] and not release['prerelease']
+          assert {a['name'] for a in release['assets']} == expected.keys()
+          assert all(a['state'] == 'uploaded' and a['size'] > 0 and a['digest'] == 'sha256:' + expected[a['name']] for a in release['assets'])
+          print('Published:', release['html_url'])
+          PY
