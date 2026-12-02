@@ -376,7 +376,9 @@ fi
   [ -f "$themes/custom-keepme/theme.json" ] || exit 1
   for id in $retired; do [ ! -e "$themes/$id" ] || exit 1; done
   seeded="$(/usr/bin/find "$themes" -maxdepth 1 -type d -name "preset-*" | /usr/bin/wc -l | /usr/bin/tr -d " ")"
-  [ "$seeded" -eq 2 ] || exit 1
+  # The source tree has three presets; the public DMG separately excludes
+  # the restricted Arina preset and validates its two bundled presets.
+  [ "$seeded" -eq 3 ] || exit 1
 ' _ "$ROOT"
 
 run_signed_runtime_switch_test() {
